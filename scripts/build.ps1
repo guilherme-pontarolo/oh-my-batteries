@@ -1,7 +1,7 @@
 # Builds dist\OhMyBatteries\ and, if Inno Setup is installed, installer\Output\OhMyBatteries-Setup-<version>.exe
 $ErrorActionPreference = "Continue"  # native tools log to stderr; we check $LASTEXITCODE
 Set-Location (Split-Path $PSScriptRoot -Parent)
-$py = if (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
+$py = if ($env:PYTHON) { $env:PYTHON } elseif (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
 
 & $py scripts/make_icon.py
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
