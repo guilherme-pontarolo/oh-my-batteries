@@ -22,8 +22,10 @@ def launch_command():
 
 def _key(write=False):
     import winreg
-    access = winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE if write else winreg.KEY_QUERY_VALUE
-    return winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, access)
+    if write:  # the Run key may not exist yet on a fresh profile
+        return winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0,
+                                  winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE)
+    return winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_QUERY_VALUE)
 
 
 def is_enabled():

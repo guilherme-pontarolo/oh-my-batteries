@@ -31,6 +31,23 @@ class Registry(unittest.TestCase):
         startup.disable()
         startup.VALUE_NAME = self._name
 
+    def test_enable_creates_missing_run_key(self):
+        # fresh profiles (and CI runners) may not have the Run key yet
+        import winreg
+        original = startup.RUN_KEY
+        startup.RUN_KEY = r"Software\OhMyBatteriesTest\MissingRun"
+        try:
+            startup.enable()
+            self.assertTrue(startup.is_enabled())
+        finally:
+            startup.disable()
+            startup.RUN_KEY = original
+            for sub in (r"Software\OhMyBatteriesTest\MissingRun", r"Software\OhMyBatteriesTest"):
+                try:
+                    winreg.DeleteKey(winreg.HKEY_CURRENT_USER, sub)
+                except OSError:
+                    pass
+
     def test_enable_disable_roundtrip(self):
         startup.enable()
         self.assertTrue(startup.is_enabled())
