@@ -1,5 +1,7 @@
 """Chamadas do Windows: tela cheia, área de trabalho e janelas que não roubam o foco."""
 import ctypes
+import os
+import subprocess
 from ctypes import wintypes
 
 user32 = ctypes.windll.user32
@@ -60,3 +62,24 @@ def make_no_activate(hwnd):
 def move_topmost(hwnd, x, y):
     HWND_TOPMOST, SWP_NOSIZE, SWP_NOACTIVATE, SWP_SHOWWINDOW = -1, 0x1, 0x10, 0x40
     user32.SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW)
+
+
+def has_file_association(ext):
+    """True if Windows knows which app opens files with this extension (e.g. ".toml")."""
+    ASSOCF_INIT_IGNOREUNKNOWN, ASSOCSTR_EXECUTABLE = 0x400, 2
+    size = wintypes.DWORD(260)
+    buf = ctypes.create_unicode_buffer(size.value)
+    try:
+        hr = ctypes.windll.shlwapi.AssocQueryStringW(ASSOCF_INIT_IGNOREUNKNOWN, ASSOCSTR_EXECUTABLE, ext, None,
+                                                     buf, ctypes.byref(size))
+    except Exception:
+        return False
+    return hr == 0 and bool(buf.value)
+
+
+def open_text_file(path):
+    """Opens with the user's default app for the extension, or Notepad if there is none (no "open with" prompt)."""
+    if has_file_association(os.path.splitext(path)[1]):
+        os.startfile(path)
+    else:
+        subprocess.Popen(["notepad.exe", path])

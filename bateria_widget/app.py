@@ -122,7 +122,7 @@ class App:
             pystray.MenuItem(t("menu.corner"), pystray.Menu(*corner_items)),
             pystray.MenuItem(t("menu.test"), lambda: self.popup.summary(t("popup.test"))),
             pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
-            pystray.MenuItem(t("menu.settings"), lambda: os.startfile(config.CONFIG_FILE)),
+            pystray.MenuItem(t("menu.settings"), lambda: winutil.open_text_file(config.CONFIG_FILE)),
             pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: os.path.exists(STARTUP_VBS)),
             pystray.MenuItem(t("menu.quit"), self.quit),
         )
