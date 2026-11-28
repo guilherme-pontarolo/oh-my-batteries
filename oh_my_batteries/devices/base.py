@@ -11,7 +11,7 @@ class Reading:
 
 
 class Device:
-    #: chave usada no config.toml ([aparelhos]) e no estado.json — não mude depois de publicado
+    #: chave usada no config.toml ([devices]) e no state.json — não mude depois de publicado
     id: str = ""
     #: nome exibido no pop-up e no ícone da bandeja
     name: str = ""

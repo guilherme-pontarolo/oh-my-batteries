@@ -1,4 +1,4 @@
-"""estado.json: última leitura, avisos já disparados e velocidade de carga/descarga aprendida, por aparelho."""
+"""state.json: última leitura, avisos já disparados e velocidade de carga/descarga aprendida, por aparelho."""
 import json
 import os
 import threading

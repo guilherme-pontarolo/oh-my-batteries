@@ -1,15 +1,17 @@
 <div align="center">
 
-# 🔋 bateria-widget
+<img src="assets/icon.png" width="96" alt="">
 
-**Battery alerts for your wireless peripherals on Windows — without keeping the vendor app open.**
+# Oh My Batteries
 
-A tiny tray app that reads the battery of your wireless mouse and headset straight from USB,
-and lets you know at the moments that matter with a discreet iOS-style pop-up.
+**Battery alerts for your wireless mouse and headset on Windows — no vendor software needed.**
+
+A tiny tray app that reads your peripherals' battery straight from USB
+and lets you know at the moments that matter, with a discreet iOS-style pop-up.
 
 ![Alert pop-up and device summary](docs/aviso.png)
 
-[Português](README.pt-BR.md) · English
+[**⬇ Download for Windows**](../../releases/latest) · [Português](README.pt-BR.md)
 
 </div>
 
@@ -17,17 +19,14 @@ and lets you know at the moments that matter with a discreet iOS-style pop-up.
 
 ## ✨ Features
 
-- **Timely alerts** at 50%, 30%, 15% and 5% — each one fires once per battery cycle — plus one when charging is done.
-- **Never in your way**: a small pop-up shows up in a screen corner for a few seconds and fades out.
+- **Timely alerts** at 50%, 30%, 15% and 5% — each one once per battery cycle — plus one when charging is done.
+- **Never in your way**: a small pop-up appears in a screen corner for a few seconds and fades out.
   It never steals focus; click it to dismiss.
-- **Game-aware**: while a game or video is fullscreen, alerts are held back and shown once you're out.
-  If several pile up, you only see the latest state of each device.
-- **Ring icons in the tray**, one per device. Click to see every device at a glance; hover for the exact
-  percentage and a time estimate (*full in ~40 min*, *lasts ~3 days*), learned from your own usage.
-- **Pick any of the four corners** from the tray menu. The taskbar is never covered.
-- **English and Portuguese**, following your Windows language (or set it yourself).
-- Fully configurable in a plain [`config.toml`](config.toml): levels, texts, duration, corner, margin.
-- No vendor software, no network, no telemetry.
+- **Game-aware**: while a game or video is fullscreen, alerts wait and show up once you're out.
+- **Ring icons in the tray**, one per device. Click for a quick look at every device; hover for the exact
+  percentage and an estimate (*full in ~40 min*, *lasts ~3 days*) learned from your own usage.
+- **English and Portuguese**, following your Windows language.
+- No vendor software, no account, no network, no telemetry.
 
 ## 🎧 Supported devices
 
@@ -36,71 +35,114 @@ and lets you know at the moments that matter with a discreet iOS-style pop-up.
 | Redragon M711-PRO (mouse) | 2.4 GHz receiver or cable | ✅ (10% steps) | ✅ |
 | MCHOSE V9 Pro (headset) | 2.4 GHz receiver and/or USB cable | ✅ (1% steps) | ✅ (when charging from the PC) |
 
-Want yours here? See [Adding a device](#-adding-a-device).
+Your device isn't listed? See [My device doesn't show up](#-my-device-doesnt-show-up).
 
-## 🚀 Getting started
+## 📥 Install
 
-Requires **Windows 10/11** and **Python 3.11+**.
+1. Download **`OhMyBatteries-Setup-<version>.exe`** from the [latest release](../../releases/latest).
+2. Open it. Windows may show a blue **"Windows protected your PC"** screen, because the installer isn't
+   code-signed (signing costs money for a free project). Click **More info → Run anyway**.
+3. Pick the language, choose **where alerts should appear** (bottom right is the default), keep
+   **Start with Windows** ticked, and click **Install**.
+4. Done. The ring icons appear in the tray, next to the clock. If you don't see them, click the **^** arrow and
+   drag them onto the taskbar.
 
-```bat
-git clone https://github.com/<your-user>/bateria-widget.git
-cd bateria-widget
-py -m pip install -r requirements.txt
-pyw iniciar.pyw
-```
+No administrator rights are needed. The app installs only for your user.
 
-Then right-click a tray icon and tick **Start with Windows**.
+**Uninstall:** Windows Settings → *Apps → Installed apps* → **Oh My Batteries** → *Uninstall*.
+You'll be asked whether to also delete your settings and battery history.
 
-| Command | What it does |
+## 🖱️ Using it
+
+| Action | What happens |
 |---|---|
-| `pyw iniciar.pyw` | Runs the app without a console window |
-| `py -m bateria_widget` | Runs with a console (useful to see errors) |
-| `py -m bateria_widget --test` | Reads the devices once and exits |
-| `py -m unittest discover tests` | Runs the test suite (no hardware needed) |
+| **Click** a tray icon | Pop-up with every device |
+| **Hover** a tray icon | Exact percentage + time estimate |
+| **Right-click** a tray icon | Menu: alert position, test alert, refresh, open settings, start with Windows, quit |
+| **Click** the pop-up | Dismisses it |
+
+Ring colors: green above 30%, yellow from 30% to 16%, red at 15% or below. A ⚡ bolt means charging;
+an empty grey ring means the device is off or out of range.
 
 ## ⚙️ Configuration
 
-Open it from the tray menu (**Open settings**) or edit [`config.toml`](config.toml) directly — changes apply automatically when you save.
+Right-click a tray icon → **Open settings**. It opens `config.toml` (in `%APPDATA%\oh-my-batteries\`) in your text
+editor. **Changes apply automatically when you save**; if the file has a typo, the app keeps the previous settings
+until you fix it.
+
+| Option | Default | What it does |
+|---|---|---|
+| `language` | `"auto"` | `"auto"` follows Windows; or `"en"` / `"pt"` |
+| `poll_interval` | `60` | Seconds between reads for devices that must be asked (the mouse) |
+| `alert_when_charged` | `true` | Alert when a device finishes charging |
+| `[popup] corner` | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right` or `top-left` (also in the tray menu) |
+| `[popup] margin` | `16` | Distance from the screen edges, in pixels. The taskbar is never covered |
+| `[popup] duration` | `5` | Seconds a normal alert stays on screen |
+| `[popup] critical_duration` | `10` | Seconds a critical alert (5%) stays on screen |
+| `[popup] hold_while_fullscreen` | `true` | Hold alerts during fullscreen games/videos and show them afterwards |
+| `[[alert]] level` | 50, 30, 15, 5 | Battery levels (%) that trigger an alert. Add or remove `[[alert]]` blocks freely |
+| `[[alert]] text` | translated | Optional custom message for that level |
+| `[[alert]] critical` | `true` on 5% | Critical alerts stay longer on screen |
+| `[devices] <id>` | `true` | Turn a device off (`false`) if you don't own it |
+
+**Examples**
 
 ```toml
-language = "auto"            # "auto", "en" or "pt"
-
-[popup]
-corner = "bottom-right"      # bottom-right | bottom-left | top-right | top-left
-duration = 5                 # seconds on screen
-hold_while_fullscreen = true
+# Only warn at 20% and 5%, with my own text
+[[alert]]
+level = 20
+text = "Charge it tonight"
 
 [[alert]]
-level = 15
-text = "Charge it tonight"   # optional — omit to use the translated default
+level = 5
+critical = true
 ```
 
-Devices that only report in steps round the levels up (the mouse reports every 10%, so 15 → 20 and 5 → 10).
+```toml
+# I only have the headset
+[devices]
+redragon_m711 = false
+mchose_v9pro = true
+```
 
-## 🧩 Adding a device
+Devices that only report in steps round the levels up: the mouse reports every 10%, so 15 → 20 and 5 → 10.
 
-Each device is a single file in [`bateria_widget/devices/`](bateria_widget/devices) implementing a small interface:
-either `read()` for devices you have to ask, or `listen()` for devices that report on their own.
-The rest of the app (alerts, pop-up, tray, fullscreen detection, estimates) doesn't need to change.
+## ❓ My device doesn't show up
 
-The step-by-step guide, including how to reverse-engineer a device's battery protocol with Wireshark,
-is in [AGENTS.md](AGENTS.md). It is written for humans and AI coding assistants alike.
+- Make sure the device is **on** and its receiver/cable is plugged in. The headset only reports its battery when it
+  connects or the level changes: turn it off and on once.
+- Other units of the same model may use a different USB ID. Please [open an issue](../../issues) with your device's
+  name and its **VID:PID** (Device Manager → the device → *Details* → *Hardware Ids*, e.g. `VID_25A7&PID_FA07`).
+- Want to add a new device yourself? See [Contributing](#-contributing).
+
+## 🧩 Contributing
+
+Each device is a single file in [`oh_my_batteries/devices/`](oh_my_batteries/devices). The rest of the app
+(alerts, pop-up, tray, fullscreen detection, estimates) doesn't change. The step-by-step guide, including how to
+discover a device's battery protocol with Wireshark, is in [AGENTS.md](AGENTS.md). It is written for people and
+AI coding assistants alike.
+
+**Run from source** (Python 3.11+):
+
+```bat
+py -m pip install -r requirements.txt
+pyw run.pyw                      :: the app, without a console
+py -m oh_my_batteries --test     :: read the devices once
+py -m unittest discover tests    :: tests (no hardware needed)
+```
+
+**Build the installer**: `py -m pip install -r requirements-dev.txt`, install [Inno Setup 6](https://jrsoftware.org/isinfo.php),
+then run `scripts\build.ps1`. Output: `installer\Output\OhMyBatteries-Setup-<version>.exe`.
+Pushing a `v<version>` tag builds it on GitHub Actions and attaches it to a release.
+
+**Translations** live in [`oh_my_batteries/i18n.py`](oh_my_batteries/i18n.py): copy the `EN` dictionary, translate it
+and register it in `STRINGS`.
 
 ## 🔍 How it works
 
-Wireless receivers expose vendor-specific HID collections. By recording the USB traffic of each vendor's
-software, the battery messages were identified and are documented at the top of each device module:
-
-- **Redragon M711-PRO** answers a 17-byte feature report (`08 04 …`) with level (0–10) and charging flag.
-- **MCHOSE V9 Pro** doesn't answer queries — it pushes `55 65 <percent> <status>` through the receiver when it connects or
-  the level changes, and every ~10 s through its USB cable while charging (`status` 02 = battery, 03 = charging).
-
-Only messages observed from the official software are sent to the devices.
-
-## 🌍 Translations
-
-Strings live in [`bateria_widget/i18n.py`](bateria_widget/i18n.py). To add a language, copy the `EN` dictionary,
-translate the values and register it in `STRINGS`.
+Wireless receivers expose vendor-specific HID collections. The battery messages were found by recording the USB
+traffic of each vendor's own software, and are documented at the top of each device module. Only messages
+observed from the official software are sent to the devices.
 
 ## 📄 License
 

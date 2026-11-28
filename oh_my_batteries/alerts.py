@@ -26,7 +26,7 @@ def effective_levels(alert_cfg, step, default_text=lambda tier: ""):
 
 
 class AlertState:
-    """Estado dos avisos de um aparelho. `store` é um dict persistido (estado.json)."""
+    """Estado dos avisos de um aparelho. `store` é um dict persistido (state.json)."""
 
     def __init__(self, alerts, full_text, store):
         self.alerts = alerts

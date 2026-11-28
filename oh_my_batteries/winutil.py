@@ -85,7 +85,7 @@ def open_text_file(path):
         subprocess.Popen(["notepad.exe", path])
 
 
-def acquire_single_instance(name="Local\\bateria-widget", wait_seconds=10):
+def acquire_single_instance(name="Local\\oh-my-batteries", wait_seconds=10):
     """Named mutex so only one copy runs. Waits a bit for a previous copy that is still closing (restart).
     Returns the handle (keep it alive) or None if another copy is still running."""
     kernel32 = ctypes.windll.kernel32

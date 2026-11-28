@@ -1,4 +1,4 @@
-# AGENTS.md
+# AGENTS.md — Oh My Batteries
 
 Guide for AI coding assistants (and humans) working on this project.
 
@@ -10,29 +10,36 @@ and alerts at key levels with a discreet iOS-style pop-up. Python 3.11+, depende
 ## Code map
 | Path | Role |
 |---|---|
-| `iniciar.pyw` | console-less launcher (used by "Start with Windows") |
-| `bateria_widget/app.py` | wires everything: one thread per device, tray icons, menu |
-| `bateria_widget/devices/` | **one file per device** + `base.py` (interface) + `__init__.py` (`ALL` registry) |
-| `bateria_widget/alerts.py` | when to alert (pure logic, unit-tested) |
-| `bateria_widget/popup.py` | pop-up window (tkinter), alert queue, holding alerts during fullscreen |
-| `bateria_widget/render.py` | ring drawing, device glyphs (`GLYPHS`) and the pop-up card |
-| `bateria_widget/winutil.py` | Windows calls via `ctypes` (fullscreen, work area, no-focus windows) |
-| `bateria_widget/i18n.py` | translations (`en`, `pt`) and language detection |
-| `bateria_widget/state.py` | `estado.json`: last reading, alerts already fired, learned charge/discharge rates |
-| `bateria_widget/config.py` | loads `config.toml` over defaults |
-| `config.toml` | user settings (levels, texts, durations, corner, language, enabled devices) |
+| `run.pyw` | console-less launcher when running from source (also the PyInstaller entry point) |
+| `oh_my_batteries/app.py` | wires everything: one thread per device, tray icons, menu |
+| `oh_my_batteries/devices/` | **one file per device** + `base.py` (interface) + `__init__.py` (`ALL` registry) |
+| `oh_my_batteries/alerts.py` | when to alert (pure logic, unit-tested) |
+| `oh_my_batteries/popup.py` | pop-up window (tkinter), alert queue, holding alerts during fullscreen |
+| `oh_my_batteries/render.py` | ring drawing, device glyphs (`GLYPHS`) and the pop-up card |
+| `oh_my_batteries/winutil.py` | Windows calls via `ctypes` (fullscreen, work area, no-focus windows) |
+| `oh_my_batteries/i18n.py` | translations (`en`, `pt`) and language detection |
+| `oh_my_batteries/state.py` | `state.json`: last reading, alerts already fired, learned charge/discharge rates |
+| `oh_my_batteries/config.py` | loads the user `config.toml` over defaults; watches it for changes |
+| `oh_my_batteries/default_config.toml` | template copied to the user dir on first run |
+| `oh_my_batteries/paths.py` | where files live (`%APPDATA%\oh-my-batteries`, `OMB_HOME` overrides) and legacy migration |
+| `oh_my_batteries/startup.py` | "Start with Windows" (`HKCU\...\Run` value `OhMyBatteries`) and the corner picked in the installer |
+| `oh-my-batteries.spec`, `scripts/` | PyInstaller build (`scripts/build.ps1`) and icon generation |
+| `installer/oh-my-batteries.iss` | Inno Setup installer (per-user, EN/PT, corner page) |
+| `.github/workflows/release.yml` | builds and publishes the installer on `v*` tags |
 | `docs/design/` | design decisions and their rationale |
 
-`estado.json` and `eventos_fone.log` are generated at runtime and are git-ignored.
+User data — `config.toml`, `state.json`, `headset_events.log` — lives in `%APPDATA%\oh-my-batteries\`, never in the repo.
 
 ## Run and test
 ```bat
 py -m pip install -r requirements.txt
-py -m bateria_widget            :: with a console (shows errors)
-pyw iniciar.pyw                 :: without a console
-py -m bateria_widget --test     :: reads "poll" devices once and exits
+py -m oh_my_batteries            :: with a console (shows errors)
+pyw run.pyw                     :: without a console
+py -m oh_my_batteries --test     :: reads "poll" devices once and exits
 py -m unittest discover tests   :: tests (no hardware or Windows needed)
 ```
+Build: `py -m pip install -r requirements-dev.txt`, Inno Setup 6, then `scripts\build.ps1`.
+Release: bump `__version__` in `oh_my_batteries/__init__.py`, push tag `v<version>`.
 Only one instance runs at a time (named mutex); a second launch waits up to 10 s and exits.
 Saving `config.toml` restarts the app automatically (invalid files are ignored until fixed).
 
@@ -41,12 +48,13 @@ Saving `config.toml` restarts the app automatically (invalid files are ignored u
    (ideally at two different levels, and with/without the cable). Look for the message whose value changes with the
    battery. Some devices answer a request (feature/output report); others report on their own (input report).
    If the official software is an Electron app, the JavaScript under `resources/app` may reveal the protocol.
-2. **Create `bateria_widget/devices/<vendor>_<model>.py`** with a `Device` subclass (`devices/base.py`):
-   - `id` (stable: it's the key in `config.toml` and `estado.json`), `name`, `glyph`, `step` (resolution in %),
+2. **Create `oh_my_batteries/devices/<vendor>_<model>.py`** with a `Device` subclass (`devices/base.py`):
+   - `id` (stable: it's the key in `config.toml` and `state.json`), `name`, `glyph`, `step` (resolution in %),
    - `mode = "poll"` + `read()` returning `Reading(pct, charging)` or `None`, **or**
    - `mode = "listen"` + `listen(on_reading, on_offline, stop)` that blocks while listening.
    Document the protocol in the module docstring (VID:PID, interface, usage page, bytes) — see the existing two.
-3. **Register** the class in `ALL` in `devices/__init__.py` and add `<id> = true` under `[devices]` in `config.toml`.
+3. **Register** the class in `ALL` in `devices/__init__.py` and add `<id> = true` under `[devices]` in
+   `oh_my_batteries/default_config.toml`.
 4. If it needs another drawing, add a function to `render.GLYPHS` (signature `(draw, cx, cy, size, color, width)`).
 5. Update the device tables in `README.md` and `README.pt-BR.md`.
 

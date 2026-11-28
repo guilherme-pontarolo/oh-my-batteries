@@ -1,4 +1,4 @@
-"""Lançador sem janela de console: pythonw iniciar.pyw (é o que o "Iniciar com o Windows" usa)."""
+"""Launcher without a console window (pythonw run.pyw). Also the PyInstaller entry point."""
 import os
 import sys
 
