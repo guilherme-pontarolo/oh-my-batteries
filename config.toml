@@ -1,5 +1,5 @@
-# battery-widget settings. Edit, then restart the app (tray icon → Quit, then open it again).
-# Configurações do bateria-widget. Edite e reinicie o app (ícone da bandeja → Sair, depois abra de novo).
+# battery-widget settings. Changes apply automatically a moment after you save this file.
+# Configurações do bateria-widget. As mudanças valem sozinhas logo depois de salvar o arquivo.
 
 # Interface language: "auto" (follows Windows), "en" or "pt".
 language = "auto"
@@ -38,4 +38,4 @@ critical = true
 # Turn each device on/off (the name is the "id" defined in bateria_widget/devices/).
 [devices]
 redragon_m711 = true
-mchose_v9pro = true
+mchose_v9pro = false

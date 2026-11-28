@@ -60,7 +60,7 @@ Then right-click a tray icon and tick **Start with Windows**.
 
 ## ⚙️ Configuration
 
-Open it from the tray menu (**Open settings**) or edit [`config.toml`](config.toml) directly, then restart the app.
+Open it from the tray menu (**Open settings**) or edit [`config.toml`](config.toml) directly — changes apply automatically when you save.
 
 ```toml
 language = "auto"            # "auto", "en" or "pt"

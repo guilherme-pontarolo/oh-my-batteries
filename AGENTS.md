@@ -33,7 +33,8 @@ pyw iniciar.pyw                 :: without a console
 py -m bateria_widget --test     :: reads "poll" devices once and exits
 py -m unittest discover tests   :: tests (no hardware or Windows needed)
 ```
-Run only one instance at a time (tray menu → Quit).
+Only one instance runs at a time (named mutex); a second launch waits up to 10 s and exits.
+Saving `config.toml` restarts the app automatically (invalid files are ignored until fixed).
 
 ## Adding a device
 1. **Find the protocol.** With Wireshark + USBPcap, record USB traffic while the official software shows the battery

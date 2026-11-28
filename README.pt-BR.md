@@ -58,7 +58,7 @@ Depois, clique com o botão direito num ícone da bandeja e marque **Iniciar com
 
 ## ⚙️ Configuração
 
-Abra pelo menu da bandeja (**Abrir configurações**) ou edite o [`config.toml`](config.toml) e reinicie o app.
+Abra pelo menu da bandeja (**Abrir configurações**) ou edite o [`config.toml`](config.toml) — as mudanças valem sozinhas ao salvar.
 Os nomes das opções estão em inglês; os comentários do arquivo explicam cada uma.
 Para usar seu próprio texto num aviso, adicione `text = "..."` no nível desejado.
 

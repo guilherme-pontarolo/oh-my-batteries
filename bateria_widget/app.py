@@ -1,5 +1,6 @@
 """Liga tudo: aparelhos → leituras → ícone da bandeja + avisos no pop-up."""
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -103,6 +104,8 @@ class Runtime:
 class App:
     def __init__(self):
         self.cfg = config.load()
+        self.cfg_mtime = config.mtime()
+        self.restart = False
         set_language(self.cfg["language"])
         self.stop = threading.Event()
         self.wake = threading.Event()
@@ -131,6 +134,7 @@ class App:
         def action():
             self.cfg["popup"]["corner"] = key
             config.save_corner(key)
+            self.cfg_mtime = config.mtime()  # mudança nossa: não reiniciar por causa dela
             self._refresh_menus()
             self.popup.summary(t("popup.corner"))
         return action
@@ -162,6 +166,9 @@ class App:
     # --------------------------------------------------------------- execução
     def run(self):
         winutil.enable_dpi_awareness()
+        self._instance = winutil.acquire_single_instance()
+        if self._instance is None:
+            return  # já existe uma cópia rodando
         if os.path.exists(STARTUP_VBS):
             self._write_startup()  # mantém o atalho apontando para o lançador atual
         root = tk.Tk()
@@ -175,7 +182,29 @@ class App:
             loop = rt.poll_loop if rt.dev.mode == "poll" else rt.listen_loop
             threading.Thread(target=loop, daemon=True, name=rt.dev.id).start()
 
+        pending = {"mtime": None, "since": 0.0}
+
+        def config_changed():
+            """config.toml salvo por fora → reinicia o app (aplica qualquer opção). Espera 1 s sem novas
+            gravações e ignora arquivo inválido (edição pela metade)."""
+            m = config.mtime()
+            if m is None or m == self.cfg_mtime:
+                pending["mtime"] = None
+                return False
+            if m != pending["mtime"]:
+                pending["mtime"], pending["since"] = m, time.time()
+                return False
+            if time.time() - pending["since"] < 1.0:
+                return False
+            if not config.is_valid():
+                self.cfg_mtime = m  # ignora até a próxima gravação
+                return False
+            return True
+
         def watch():
+            if not self.stop.is_set() and config_changed():
+                self.restart = True
+                self.quit()
             if self.stop.is_set():
                 root.quit()
             else:
@@ -186,6 +215,11 @@ class App:
         for rt in self.runtimes:
             rt.icon.stop()
         state.save()
+        if self.restart:
+            pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+            subprocess.Popen([pyw if os.path.exists(pyw) else sys.executable, LAUNCHER], cwd=config.ROOT)
+        # sai na hora: threads internas do pystray às vezes seguram o processo aberto
+        os._exit(0)
 
 
 def main():

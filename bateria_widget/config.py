@@ -59,3 +59,20 @@ def save_corner(corner, path=CONFIG_FILE):
     if n:
         with open(path, "w", encoding="utf-8") as f:
             f.write(new)
+
+
+def mtime(path=CONFIG_FILE):
+    try:
+        return os.stat(path).st_mtime_ns
+    except OSError:
+        return None
+
+
+def is_valid(path=CONFIG_FILE):
+    """True if the file parses (used to ignore half-saved edits)."""
+    try:
+        with open(path, "rb") as f:
+            tomllib.load(f)
+        return True
+    except (OSError, tomllib.TOMLDecodeError):
+        return False
