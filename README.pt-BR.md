@@ -34,7 +34,7 @@ Português · [English](README.md)
 | Aparelho | Conexão | Bateria | Status de carga |
 |---|---|:---:|:---:|
 | Redragon M711-PRO (mouse) | receptor 2.4 GHz ou cabo | ✅ (de 10 em 10%) | ✅ |
-| MCHOSE V9 Pro (fone) | receptor 2.4 GHz | ✅ (de 1 em 1%) | 🚧 ainda não mapeado |
+| MCHOSE V9 Pro (fone) | receptor 2.4 GHz e/ou cabo USB | ✅ (de 1 em 1%) | ✅ (carregando pelo PC) |
 
 ## 🚀 Como usar
 

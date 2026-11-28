@@ -38,4 +38,4 @@ critical = true
 # Turn each device on/off (the name is the "id" defined in bateria_widget/devices/).
 [devices]
 redragon_m711 = true
-mchose_v9pro = false
+mchose_v9pro = true

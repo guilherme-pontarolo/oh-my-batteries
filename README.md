@@ -34,7 +34,7 @@ and lets you know at the moments that matter with a discreet iOS-style pop-up.
 | Device | Connection | Battery | Charging status |
 |---|---|:---:|:---:|
 | Redragon M711-PRO (mouse) | 2.4 GHz receiver or cable | ✅ (10% steps) | ✅ |
-| MCHOSE V9 Pro (headset) | 2.4 GHz receiver | ✅ (1% steps) | 🚧 not mapped yet |
+| MCHOSE V9 Pro (headset) | 2.4 GHz receiver and/or USB cable | ✅ (1% steps) | ✅ (when charging from the PC) |
 
 Want yours here? See [Adding a device](#-adding-a-device).
 
@@ -92,7 +92,8 @@ Wireless receivers expose vendor-specific HID collections. By recording the USB 
 software, the battery messages were identified and are documented at the top of each device module:
 
 - **Redragon M711-PRO** answers a 17-byte feature report (`08 04 …`) with level (0–10) and charging flag.
-- **MCHOSE V9 Pro** doesn't answer queries — it pushes `55 65 <percent> <status>` when it connects or the level changes.
+- **MCHOSE V9 Pro** doesn't answer queries — it pushes `55 65 <percent> <status>` through the receiver when it connects or
+  the level changes, and every ~10 s through its USB cable while charging (`status` 02 = battery, 03 = charging).
 
 Only messages observed from the official software are sent to the devices.
 

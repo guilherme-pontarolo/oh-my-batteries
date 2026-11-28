@@ -47,7 +47,7 @@ EN = {
     "offline.no_response": "no response — off or asleep",
     "offline.waiting": "waiting for the device to report its battery (turn it off and on to read)",
     "offline.receiver": "receiver not connected",
-    "offline.off": "turned off or out of range",
+    "offline.off": "off, out of range or charging away from the PC",
     # --test
     "test.listens": "(reports by itself — run the app to listen)",
 }
@@ -89,7 +89,7 @@ PT = {
     "offline.no_response": "sem resposta — desligado ou dormindo",
     "offline.waiting": "aguardando o aparelho avisar a bateria (desligue e ligue para ler)",
     "offline.receiver": "receptor não conectado",
-    "offline.off": "desligado ou fora de alcance",
+    "offline.off": "desligado, fora de alcance ou carregando fora do PC",
     "test.listens": "(avisa sozinho — rode o app para ouvir)",
 }
 
