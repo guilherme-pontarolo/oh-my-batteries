@@ -147,9 +147,15 @@ def fmt_minutes(m):
     return f"{h}h{mm:02d}"
 
 
-# ------------------------------------------------------------------------ ícone
-def _font(size):
-    for name in ("segoeuib.ttf", "arialbd.ttf"):
+# ------------------------------------------------------------- desenho (estilo iOS)
+GREEN, YELLOW, RED = (52, 199, 89, 255), (255, 204, 0, 255), (255, 69, 58, 255)
+TRACK, WHITE, GREY = (64, 64, 68, 255), (255, 255, 255, 255), (142, 142, 147, 255)
+PANEL_BG = (28, 28, 30, 255)
+
+
+def _font(size, bold=False):
+    names = ("segoeuisb.ttf", "segoeuib.ttf", "arialbd.ttf") if bold else ("segoeui.ttf", "arial.ttf")
+    for name in names:
         try:
             return ImageFont.truetype(os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", name), size)
         except OSError:
@@ -157,64 +163,117 @@ def _font(size):
     return ImageFont.load_default()
 
 
-def _glyph_layer(kind, color):
-    """Símbolo do aparelho ocupando o ícone inteiro (vira o fundo semitransparente)."""
-    layer = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
+def level_color(pct):
+    if pct is None:
+        return GREY
+    return RED if pct <= LOW_PCT else YELLOW if pct <= 40 else GREEN
+
+
+def _draw_glyph(d, kind, cx, cy, s, color, w):
+    """Símbolo de contorno (tipo SF Symbols) com altura ~s, centrado em (cx, cy)."""
     if kind == "fone":
-        d.arc((6, 2, 58, 58), 180, 360, fill=color, width=8)           # arco da cabeça
-        d.rectangle((6, 30, 13, 40), fill=color)                       # hastes
-        d.rectangle((51, 30, 58, 40), fill=color)
-        d.rounded_rectangle((0, 34, 20, 63), radius=7, fill=color)     # conchas
-        d.rounded_rectangle((44, 34, 64, 63), radius=7, fill=color)
+        r = s * 0.46
+        top = cy - s * 0.42
+        d.arc((cx - r, top, cx + r, top + 2 * r), 180, 360, fill=color, width=w)
+        d.line((cx - r + w / 2, top + r, cx - r + w / 2, cy + s * 0.18), fill=color, width=w)
+        d.line((cx + r - w / 2, top + r, cx + r - w / 2, cy + s * 0.18), fill=color, width=w)
+        cw, ch = s * 0.26, s * 0.42
+        for x0 in (cx - r - w * 0.2, cx + r - cw + w * 0.2):
+            d.rounded_rectangle((x0, cy + s * 0.08, x0 + cw, cy + s * 0.08 + ch), radius=cw * 0.35, fill=color)
     else:  # mouse
-        d.rounded_rectangle((12, 0, 52, 63), radius=20, fill=color)
-        cut = (0, 0, 0, 0)
-        d.line((32, 0, 32, 24), fill=cut, width=3)                    # divisão dos botões
-        d.line((12, 24, 52, 24), fill=cut, width=3)
-        d.rounded_rectangle((29, 8, 35, 18), radius=3, fill=cut)        # rodinha
-    return layer
+        bw, bh = s * 0.62, s
+        x0, y0 = cx - bw / 2, cy - bh / 2
+        d.rounded_rectangle((x0, y0, x0 + bw, y0 + bh), radius=bw / 2, outline=color, width=w)
+        d.line((cx, y0 + w, cx, y0 + bh * 0.36), fill=color, width=w)
+        d.line((x0 + w, y0 + bh * 0.36, x0 + bw - w, y0 + bh * 0.36), fill=color, width=w)
+
+
+def _bolt(d, cx, cy, h, fill, outline=None, ow=0):
+    k = h / 10
+    pts = [(cx + 1.2 * k, cy - 5 * k), (cx - 3.2 * k, cy + 0.8 * k), (cx - 0.2 * k, cy + 0.8 * k),
+           (cx - 1.2 * k, cy + 5 * k), (cx + 3.2 * k, cy - 0.8 * k), (cx + 0.2 * k, cy - 0.8 * k)]
+    d.polygon(pts, fill=fill, outline=outline, width=ow)
+
+
+def render_ring(pct, charging, kind, size, stroke=0.11, gap_color=None, glyph=0.40, disk=None):
+    """Anel de bateria com o símbolo do aparelho no meio. Desenha em 4x e reduz (antialias)."""
+    S = size * 4
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    sw = max(4, int(S * stroke))
+    box = (sw // 2, sw // 2, S - sw // 2 - 1, S - sw // 2 - 1)
+    color = level_color(pct)
+    if disk is not None:
+        d.ellipse((0, 0, S - 1, S - 1), fill=disk)
+    d.ellipse(box, outline=TRACK, width=sw)
+    if pct:
+        start, end = -90, -90 + 360 * min(pct, 100) / 100
+        d.arc(box, start, end, fill=color, width=sw)
+        # pontas arredondadas
+        import math
+        R = (box[2] - box[0]) / 2 - sw / 2
+        c = S / 2
+        for ang in (start, end):
+            a = math.radians(ang)
+            x, y = c + R * math.cos(a), c + R * math.sin(a)
+            d.ellipse((x - sw / 2, y - sw / 2, x + sw / 2, y + sw / 2), fill=color)
+    _draw_glyph(d, kind, S / 2, S / 2, S * glyph, WHITE if pct is not None else GREY, max(3, int(S * 0.045 * glyph / 0.40)))
+    if charging:
+        bh = sw * 2.2
+        if gap_color is not None:  # abre um vão no anel, como no iOS
+            d.ellipse((S / 2 - bh * 0.45, sw / 2 - bh * 0.55, S / 2 + bh * 0.45, sw / 2 + bh * 0.55), fill=gap_color)
+            _bolt(d, S / 2, sw / 2, bh, fill=color)
+        else:
+            _bolt(d, S / 2, sw / 2 + 1, bh, fill=color, outline=(0, 0, 0, 255), ow=max(2, S // 64))
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def make_icon(pct, charging, kind="mouse"):
-    if pct is None:
-        color, text = (150, 150, 150, 255), "?"
-    else:
-        color = (230, 70, 70, 255) if pct <= LOW_PCT else (240, 190, 50, 255) if pct <= 40 else (80, 200, 100, 255)
-        text = "F" if pct >= 100 else str(pct)
-    # fundo: símbolo do aparelho com opacidade reduzida
-    bg = _glyph_layer(kind, color)
-    bg.putalpha(bg.getchannel("A").point(lambda a: a * 60 // 100))
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    img.alpha_composite(bg)
+    """Ícone da bandeja: só o anel com o símbolo (a % aparece ao passar o mouse e no painel)."""
+    return render_ring(pct, charging, kind, 64, stroke=0.17, glyph=0.50, disk=PANEL_BG, gap_color=PANEL_BG)
+
+
+def render_panel(devices, scale=1.0):
+    """Painel no estilo do widget 'Baterias' do iPhone."""
+    ring, cell, pad = int(92 * scale), int(118 * scale), int(22 * scale)
+    W = pad * 2 + cell * len(devices)
+    H = pad + ring + int(56 * scale)
+    S = 3  # supersampling do fundo/texto
+    img = Image.new("RGBA", (W * S, H * S), (1, 1, 1, 255))  # (1,1,1) = cor transparente da janela
     d = ImageDraw.Draw(img)
-    # percentual na frente
-    font = _font(40 if len(text) <= 2 else 30)
-    w = d.textlength(text, font=font)
-    d.text(((64 - w) / 2, 0), text, font=font, fill=(255, 255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0, 255))
-    # barra de bateria na frente, embaixo
-    d.rounded_rectangle((1, 50, 62, 63), radius=4, fill=(0, 0, 0, 255))
-    if pct:
-        d.rounded_rectangle((4, 53, 4 + max(4, int(55 * pct / 100)), 60), radius=2, fill=color)
-    if charging:  # raio no canto, sobre a barra
-        bolt = [(50, 36), (42, 51), (48, 51), (44, 64), (58, 46), (51, 46), (56, 36)]
-        d.polygon(bolt, fill=(255, 230, 0, 255), outline=(0, 0, 0, 255), width=2)
-    return img
+    d.rounded_rectangle((0, 0, W * S - 1, H * S - 1), radius=int(26 * scale * S), fill=PANEL_BG)
+    font = _font(int(25 * scale * S))
+    for i, dev in enumerate(devices):
+        cx = (pad + cell * i + cell / 2) * S
+        pct = dev.pct if dev.online else dev.tracker.s.get("last_pct")
+        txt = f"{pct}%" if pct is not None else "—"
+        w = d.textlength(txt, font=font)
+        d.text((cx - w / 2, (pad + ring + 10 * scale) * S), txt, font=font, fill=WHITE if dev.online else GREY)
+    img = img.resize((W, H), Image.LANCZOS)
+    for i, dev in enumerate(devices):
+        r = render_ring(dev.pct if dev.online else None, dev.charging and dev.online, dev.kind, ring, gap_color=PANEL_BG)
+        img.alpha_composite(r, (int(pad + cell * i + (cell - ring) / 2), pad))
+    # cantos: tudo que não for opaco vira a cor-chave transparente
+    bg = Image.new("RGBA", img.size, (1, 1, 1, 255))
+    bg.alpha_composite(img)
+    return bg.convert("RGB")
 
 
 # ------------------------------------------------------------------- aparelhos
 class Device:
-    """Um aparelho = um ícone na bandeja."""
+    """Um aparelho = um ícone na bandeja + uma coluna no painel."""
 
     def __init__(self, key, name, kind):
         self.name, self.kind = name, kind
         self.tracker = Tracker(key)
+        self.pct, self.charging, self.online = None, False, False
         self.low_warned = self.full_warned = False
         self.icon = pystray.Icon(f"BateriaWidget-{key}", make_icon(None, False, kind), f"{name}: procurando…")
 
     def show(self, pct, charging):
         t = self.tracker
         t.update(pct, charging)
+        self.pct, self.charging, self.online = pct, charging, True
         est = t.estimate_minutes()
         if charging:
             extra = "carga completa" if pct >= 100 else (f"cheio em ~{fmt_minutes(est)}" if est else "carregando — calculando previsão…")
@@ -233,11 +292,22 @@ class Device:
         if not charging:
             self.full_warned = False
 
+    def show_stale(self):
+        """Mostra o último valor salvo (o fone só manda a bateria quando conecta/muda)."""
+        last, when = self.tracker.s.get("last_pct"), self.tracker.s.get("last_seen")
+        if last is None or not when:
+            return False
+        self.pct, self.charging, self.online = last, False, True
+        self.icon.icon = make_icon(last, False, self.kind)
+        self.icon.title = f"{self.name}: {last}% (última leitura {time.strftime('%d/%m %H:%M', time.localtime(when))})"
+        return True
+
     def show_offline(self, why):
         last = self.tracker.s.get("last_pct")
         when = self.tracker.s.get("last_seen")
         info = f" (último: {last}% às {time.strftime('%d/%m %H:%M', time.localtime(when))})" if last is not None and when else ""
         self.tracker.pct = None  # próxima leitura recomeça a contagem da previsão
+        self.online = False
         self.icon.icon = make_icon(None, False, self.kind)
         self.icon.title = f"{self.name}: {why}{info}"[:127]
 
@@ -266,12 +336,7 @@ def _log_event(data):
 
 def headset_loop(dev, app):
     """O fone só manda a bateria quando conecta ou quando algo muda: fica escutando."""
-    last, when = dev.tracker.s.get("last_pct"), dev.tracker.s.get("last_seen")
-    if last is not None and when:
-        # mostra o último valor conhecido até o fone mandar um novo
-        dev.icon.icon = make_icon(last, False, dev.kind)
-        dev.icon.title = f"{dev.name}: {last}% (última leitura {time.strftime('%d/%m %H:%M', time.localtime(when))})"
-    else:
+    if not dev.show_stale():
         dev.show_offline("aguardando o fone (desligue e ligue o fone para ler)")
     while not app.stopping.is_set():
         path = next((d["path"] for d in hid.enumerate(0x291D, 0x385D) if d["usage_page"] == 0xFF90), None)
@@ -310,17 +375,29 @@ class App:
     def __init__(self):
         self.stopping = threading.Event()
         self.wake = threading.Event()
+        self.panel_cfg = _STATE.setdefault("painel", {"visivel": True, "topo": True, "x": None, "y": None})
         self.devices = [
             (Device("mouse", "Mouse M711-PRO", "mouse"), mouse_loop),
             (Device("fone", "Fone V9 Pro", "fone"), headset_loop),
         ]
         menu = pystray.Menu(
+            pystray.MenuItem("Mostrar painel", self.toggle_panel, checked=lambda _: self.panel_cfg["visivel"]),
+            pystray.MenuItem("Painel sempre por cima", self.toggle_top, checked=lambda _: self.panel_cfg["topo"]),
             pystray.MenuItem("Atualizar agora", lambda: self.wake.set()),
             pystray.MenuItem("Iniciar com o Windows", self.toggle_startup, checked=lambda _: os.path.exists(STARTUP_VBS)),
             pystray.MenuItem("Sair", self.quit),
         )
         for dev, _ in self.devices:
             dev.icon.menu = menu
+
+    # --- menu
+    def toggle_panel(self):
+        self.panel_cfg["visivel"] = not self.panel_cfg["visivel"]
+        _save_state()
+
+    def toggle_top(self):
+        self.panel_cfg["topo"] = not self.panel_cfg["topo"]
+        _save_state()
 
     def toggle_startup(self):
         if os.path.exists(STARTUP_VBS):
@@ -334,12 +411,80 @@ class App:
         self.stopping.set()
         self.wake.set()
 
+    # --- painel (tkinter roda na thread principal)
+    def _panel(self):
+        import tkinter as tk
+        from PIL import ImageTk
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            pass
+        root = tk.Tk()
+        root.overrideredirect(True)
+        root.configure(bg="#010101")
+        root.wm_attributes("-transparentcolor", "#010101")
+        scale = root.winfo_fpixels("1i") / 96
+        label = tk.Label(root, bd=0, bg="#010101")
+        label.pack()
+        devs = [d for d, _ in self.devices]
+        state = {"key": None, "img": None, "drag": None, "shown": None, "top": None}
+
+        def place_default(w, h):
+            if self.panel_cfg.get("x") is None:
+                sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+                self.panel_cfg["x"], self.panel_cfg["y"] = sw - w - int(24 * scale), sh - h - int(72 * scale)
+            root.geometry(f"+{self.panel_cfg['x']}+{self.panel_cfg['y']}")
+
+        def tick():
+            if self.stopping.is_set():
+                root.destroy()
+                return
+            key = tuple((d.pct, d.charging, d.online) for d in devs)
+            if key != state["key"]:
+                state["key"] = key
+                im = render_panel(devs, scale)
+                state["img"] = ImageTk.PhotoImage(im)
+                label.configure(image=state["img"])
+                if state["shown"] is None:
+                    place_default(*im.size)
+            if self.panel_cfg["visivel"] != state["shown"]:
+                state["shown"] = self.panel_cfg["visivel"]
+                root.deiconify() if state["shown"] else root.withdraw()
+            if self.panel_cfg["topo"] != state["top"]:
+                state["top"] = self.panel_cfg["topo"]
+                root.wm_attributes("-topmost", state["top"])
+            root.after(500, tick)
+
+        def press(e):
+            state["drag"] = (e.x_root - root.winfo_x(), e.y_root - root.winfo_y())
+
+        def move(e):
+            dx, dy = state["drag"]
+            root.geometry(f"+{e.x_root - dx}+{e.y_root - dy}")
+
+        def release(_):
+            self.panel_cfg["x"], self.panel_cfg["y"] = root.winfo_x(), root.winfo_y()
+            _save_state()
+
+        menu = tk.Menu(root, tearoff=0)
+        menu.add_command(label="Esconder painel", command=self.toggle_panel)
+        menu.add_command(label="Sempre por cima (liga/desliga)", command=self.toggle_top)
+        menu.add_separator()
+        menu.add_command(label="Sair", command=self.quit)
+        label.bind("<ButtonPress-1>", press)
+        label.bind("<B1-Motion>", move)
+        label.bind("<ButtonRelease-1>", release)
+        label.bind("<Button-3>", lambda e: menu.tk_popup(e.x_root, e.y_root))
+        tick()
+        root.mainloop()
+
     def run(self):
         for dev, loop in self.devices:
             dev.icon.run_detached()
             dev.icon.visible = True
             threading.Thread(target=loop, args=(dev, self), daemon=True).start()
-        self.stopping.wait()
+        self._panel()  # bloqueia até "Sair"
         for dev, _ in self.devices:
             dev.icon.stop()
 

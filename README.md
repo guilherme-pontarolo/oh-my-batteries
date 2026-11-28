@@ -4,12 +4,12 @@
 
 *Tray icons for Windows showing the battery level of wireless peripherals (Redragon M711-PRO mouse, MCHOSE V9 Pro headset), read directly over USB HID.*
 
-![ícones](docs/icones.png)
+![painel](docs/painel.png)
 
 ## O que faz
 
-- Porcentagem da bateria no ícone, com símbolo do aparelho colorido (verde / amarelo / vermelho).
-- Raio amarelo quando está carregando.
+- Painel na área de trabalho no estilo do widget "Baterias" do iPhone: um anel por aparelho, porcentagem embaixo, raio quando está carregando. Arraste para mover; botão direito para esconder ou tirar do "sempre por cima".
+- Um ícone na bandeja por aparelho, no mesmo estilo de anel (verde / amarelo / vermelho).
 - Previsão de **quando termina de carregar** e de **quanto ainda dura** (passe o mouse sobre o ícone).
   O widget aprende a velocidade de carga/descarga do seu aparelho e guarda em `estado.json`.
 - Notificação do Windows com bateria baixa (≤ 20%) e ao terminar de carregar.
