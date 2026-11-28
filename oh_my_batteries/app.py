@@ -8,7 +8,7 @@ import tkinter as tk
 
 import pystray
 
-from . import config, paths, state, winutil
+from . import config, paths, startup, state, winutil
 from .i18n import set_language, t
 from .alerts import AlertState, effective_levels
 from .devices import ALL
@@ -16,8 +16,6 @@ from .popup import PopupManager
 from .render import tray_icon
 from .state import Tracker, fmt_minutes
 
-STARTUP_VBS = os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup\BateriaWidget.vbs")
-LAUNCHER = os.path.join(paths.SOURCE_ROOT, "run.pyw")
 
 
 def _when(ts):
@@ -126,7 +124,7 @@ class App:
             pystray.MenuItem(t("menu.test"), lambda: self.popup.summary(t("popup.test"))),
             pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
             pystray.MenuItem(t("menu.settings"), lambda: winutil.open_text_file(paths.config_file())),
-            pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: os.path.exists(STARTUP_VBS)),
+            pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: startup.is_enabled()),
             pystray.MenuItem(t("menu.quit"), self.quit),
         )
 
@@ -144,16 +142,11 @@ class App:
         for rt in self.runtimes:
             rt.icon.update_menu()
 
-    def _write_startup(self):
-        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-        with open(STARTUP_VBS, "w", encoding="utf-8") as f:
-            f.write(f'CreateObject("WScript.Shell").Run """{pyw}"" ""{LAUNCHER}""", 0\n')
-
     def _toggle_startup(self):
-        if os.path.exists(STARTUP_VBS):
-            os.remove(STARTUP_VBS)
+        if startup.is_enabled():
+            startup.disable()
         else:
-            self._write_startup()
+            startup.enable()
         self._refresh_menus()
 
     def quit(self):
@@ -169,8 +162,7 @@ class App:
         self._instance = winutil.acquire_single_instance()
         if self._instance is None:
             return  # já existe uma cópia rodando
-        if os.path.exists(STARTUP_VBS):
-            self._write_startup()  # mantém o atalho apontando para o lançador atual
+        startup.refresh()
         root = tk.Tk()
         root.withdraw()
         self.popup = PopupManager(root, self.cfg, self._items_for)
@@ -216,8 +208,7 @@ class App:
             rt.icon.stop()
         state.save()
         if self.restart:
-            pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-            subprocess.Popen([pyw if os.path.exists(pyw) else sys.executable, LAUNCHER], cwd=paths.SOURCE_ROOT)
+            subprocess.Popen(startup.launch_command(), cwd=paths.user_dir())
         # sai na hora: threads internas do pystray às vezes seguram o processo aberto
         os._exit(0)
 
