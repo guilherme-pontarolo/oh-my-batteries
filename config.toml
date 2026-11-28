@@ -1,0 +1,41 @@
+# Configuração do bateria-widget. Edite e reinicie o widget (bandeja → Sair, depois abra de novo).
+
+# Texto do aviso quando um aparelho termina de carregar (vazio = sem aviso).
+texto_carregado = "Carregado — pode tirar do cabo"
+
+# Intervalo, em segundos, para consultar aparelhos que precisam ser perguntados (ex.: o mouse).
+intervalo_consulta = 60
+
+[popup]
+# Canto da tela: "inferior-direito", "inferior-esquerdo", "superior-direito" ou "superior-esquerdo".
+# Também dá para trocar pelo menu da bandeja (botão direito no ícone → Posição do aviso).
+canto = "inferior-direito"
+margem = 16                 # distância das bordas, em pixels (a barra de tarefas nunca é coberta)
+duracao = 5                 # segundos na tela
+duracao_critico = 10        # segundos na tela para avisos marcados como críticos
+segurar_em_tela_cheia = true  # em jogo/vídeo em tela cheia, guarda o aviso e mostra ao sair
+
+# Níveis de aviso (em %). Cada um dispara uma vez por ciclo de bateria.
+# Aparelhos que só informam a bateria em degraus (ex.: o mouse, de 10 em 10%)
+# arredondam o nível para cima: 15 → 20, 5 → 10.
+[[alerta]]
+nivel = 50
+texto = "Metade da bateria"
+
+[[alerta]]
+nivel = 30
+texto = "Carregue quando for conveniente"
+
+[[alerta]]
+nivel = 15
+texto = "Carregue hoje"
+
+[[alerta]]
+nivel = 5
+texto = "Vai acabar — carregue agora"
+critico = true
+
+# Liga/desliga cada aparelho (o nome é o "id" definido em bateria_widget/devices/).
+[aparelhos]
+redragon_m711 = true
+mchose_v9pro = true

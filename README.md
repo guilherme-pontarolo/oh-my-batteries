@@ -4,16 +4,19 @@
 
 *Tray icons for Windows showing the battery level of wireless peripherals (Redragon M711-PRO mouse, MCHOSE V9 Pro headset), read directly over USB HID.*
 
-![painel](docs/painel.png)
+![aviso](docs/aviso.png)
 
 ## O que faz
 
-- Painel na área de trabalho no estilo do widget "Baterias" do iPhone: um anel por aparelho, porcentagem embaixo, raio quando está carregando. Arraste para mover; botão direito para esconder ou tirar do "sempre por cima".
-- Um ícone na bandeja por aparelho, no mesmo estilo de anel (verde / amarelo / vermelho).
-- Previsão de **quando termina de carregar** e de **quanto ainda dura** (passe o mouse sobre o ícone).
-  O widget aprende a velocidade de carga/descarga do seu aparelho e guarda em `estado.json`.
-- Notificação do Windows com bateria baixa (≤ 20%) e ao terminar de carregar.
-- Opção "Iniciar com o Windows" no menu do botão direito.
+- **Avisos pontuais** em 50%, 30%, 15% e 5% (cada nível uma vez por ciclo) e quando termina de carregar.
+- Pop-up pequeno no estilo do widget "Baterias" do iPhone, num canto da tela, por alguns segundos —
+  **sem roubar o foco**. Clique nele para fechar.
+- **Respeita jogos e vídeos em tela cheia**: o aviso fica guardado e aparece quando você sai.
+- Ícone de anel na bandeja para cada aparelho; **clique** nele para ver todos os aparelhos,
+  passe o mouse para ver % e previsão (quando termina de carregar / quanto ainda dura).
+- Menu (botão direito no ícone): posição do aviso (4 cantos), testar aviso, abrir configurações,
+  iniciar com o Windows.
+- Tudo ajustável em `config.toml` (níveis, textos, tempo na tela, canto, margem).
 - O software oficial pode ficar fechado.
 
 ## Aparelhos suportados
@@ -25,14 +28,20 @@
 
 ## Instalação
 
-Requer Windows e Python 3.10+.
+Requer Windows e Python 3.11+.
 
 ```bat
 py -m pip install -r requirements.txt
-pyw bateria_widget.py
+pyw iniciar.pyw
 ```
 
-Para testar a leitura sem abrir o ícone: `py bateria_widget.py --teste`
+Depois marque **Iniciar com o Windows** no menu do ícone. Para testar a leitura sem abrir o app:
+`py -m bateria_widget --teste`.
+
+## Contribuindo / adicionando aparelhos
+
+Cada aparelho é um arquivo em `bateria_widget/devices/`. O passo a passo (incluindo como descobrir o protocolo)
+está no [AGENTS.md](AGENTS.md) — escrito para pessoas e para assistentes de IA.
 
 ## Protocolo (Redragon M711-PRO)
 

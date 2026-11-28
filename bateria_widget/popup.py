@@ -1,0 +1,120 @@
+"""Pop-up que aparece num canto da tela por alguns segundos, sem roubar o foco.
+
+Roda na thread do tkinter. Outras threads só chamam alert()/summary(), que entram numa fila.
+Quando escondida, a janela fica fora da tela (não fica por cima de jogos).
+"""
+import queue
+import tkinter as tk
+
+from PIL import ImageTk
+
+from . import winutil
+from .render import KEY, render_card
+
+KEY_HEX = "#%02x%02x%02x" % KEY
+OFFSCREEN = -32000
+
+
+class PopupManager:
+    def __init__(self, root, cfg, items_for):
+        """items_for(ids) -> lista de dicts para render_card (ids=None → todos os aparelhos)."""
+        self.root, self.cfg, self.items_for = root, cfg, items_for
+        self.scale = root.winfo_fpixels("1i") / 96
+        self.q = queue.Queue()
+        self.pending = {}  # id do aparelho -> Alert guardado (ex.: durante tela cheia)
+        self.hide_job = self.fade_job = None
+        self.photo = None
+
+        self.win = tk.Toplevel(root)
+        self.win.overrideredirect(True)
+        self.win.configure(bg=KEY_HEX)
+        self.win.wm_attributes("-transparentcolor", KEY_HEX)
+        self.win.wm_attributes("-topmost", True)
+        self.win.wm_attributes("-alpha", 0.0)
+        self.win.geometry(f"+{OFFSCREEN}+{OFFSCREEN}")
+        self.label = tk.Label(self.win, bd=0, bg=KEY_HEX)
+        self.label.pack()
+        self.label.bind("<Button-1>", lambda _e: self.hide())
+        self.win.update_idletasks()
+        self.hwnd = int(self.win.wm_frame(), 16)
+        winutil.make_no_activate(self.hwnd)
+        root.after(250, self._tick)
+
+    # ------------------------------------------------ chamadas de outras threads
+    def alert(self, device_id, alert):
+        self.q.put(("alert", device_id, alert))
+
+    def summary(self, message=None):
+        self.q.put(("summary", message))
+
+    # ------------------------------------------------------------ thread do tk
+    def _tick(self):
+        try:
+            while True:
+                msg = self.q.get_nowait()
+                if msg[0] == "alert":
+                    self.pending[msg[1]] = msg[2]  # só o aviso mais recente de cada aparelho
+                else:
+                    self._show(self.items_for(None), msg[1], self.cfg["popup"]["duracao"])
+        except queue.Empty:
+            pass
+        if self.pending and not (self.cfg["popup"]["segurar_em_tela_cheia"] and winutil.is_fullscreen()):
+            alerts, self.pending = self.pending, {}
+            items = self.items_for(list(alerts))
+            if len(items) == 1:
+                message = alerts[next(iter(alerts))].text
+            else:
+                names = {it["id"]: it["name"] for it in items}
+                message = "\n".join(f"{names[i]}: {a.text}" for i, a in alerts.items())
+            critical = any(a.critical for a in alerts.values())
+            self._show(items, message, self.cfg["popup"]["duracao_critico" if critical else "duracao"])
+        self.root.after(250, self._tick)
+
+    def _position(self, w, h):
+        left, top, right, bottom = winutil.work_area()
+        m = int(self.cfg["popup"]["margem"] * self.scale)
+        corner = self.cfg["popup"]["canto"]
+        x = right - w - m if corner.endswith("direito") else left + m
+        y = bottom - h - m if corner.startswith("inferior") else top + m
+        return x, y
+
+    def _show(self, items, message, seconds):
+        if not items:
+            return
+        img = render_card(items, message, self.scale)
+        self.photo = ImageTk.PhotoImage(img)
+        self.label.configure(image=self.photo)
+        self.win.update_idletasks()
+        x, y = self._position(*img.size)
+        self._place(x, y)
+        self._fade(float(self.win.wm_attributes("-alpha")), 0.97)
+        if self.hide_job:
+            self.root.after_cancel(self.hide_job)
+        self.hide_job = self.root.after(int(seconds * 1000), self.hide)
+
+    def hide(self):
+        if self.hide_job:
+            self.root.after_cancel(self.hide_job)
+            self.hide_job = None
+        self._fade(float(self.win.wm_attributes("-alpha")), 0.0, then=self._park)
+
+    def _park(self):
+        self._place(OFFSCREEN, OFFSCREEN)
+
+    def _place(self, x, y):
+        # pela geometria do Tk (senão ele reaplica a posição antiga ao redimensionar) + topo sem ativar
+        self.win.geometry(f"+{x}+{y}")
+        self.win.update_idletasks()
+        winutil.move_topmost(self.hwnd, x, y)
+
+    def _fade(self, start, end, steps=8, then=None, i=1):
+        if self.fade_job and i == 1:
+            self.root.after_cancel(self.fade_job)
+        a = start + (end - start) * i / steps
+        self.win.wm_attributes("-alpha", a)
+        if i < steps:
+            self.fade_job = self.root.after(20, self._fade, start, end, steps, then, i + 1)
+        else:
+            self.fade_job = None
+            if then:
+                then()

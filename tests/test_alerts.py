@@ -1,0 +1,104 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from bateria_widget.alerts import AlertState, effective_levels  # noqa: E402
+
+CFG = [
+    {"nivel": 50, "texto": "metade"},
+    {"nivel": 30, "texto": "conveniente"},
+    {"nivel": 15, "texto": "hoje"},
+    {"nivel": 5, "texto": "agora", "critico": True},
+]
+
+
+def make(step=1):
+    return AlertState(effective_levels(CFG, step), "cheio", {})
+
+
+class EffectiveLevels(unittest.TestCase):
+    def test_step_1_keeps_levels(self):
+        self.assertEqual([a.level for a in effective_levels(CFG, 1)], [50, 30, 15, 5])
+
+    def test_step_10_rounds_up(self):
+        levels = effective_levels(CFG, 10)
+        self.assertEqual([a.level for a in levels], [50, 30, 20, 10])
+        self.assertTrue(levels[-1].critical)
+
+    def test_collision_keeps_most_critical(self):
+        cfg = [{"nivel": 12, "texto": "a"}, {"nivel": 18, "texto": "b"}]
+        (only,) = effective_levels(cfg, 10)
+        self.assertEqual((only.level, only.text), (20, "a"))
+
+
+class Discharge(unittest.TestCase):
+    def test_no_alert_above_levels(self):
+        s = make()
+        self.assertIsNone(s.check(80, False))
+
+    def test_each_level_fires_once(self):
+        s = make()
+        self.assertEqual(s.check(50, False).text, "metade")
+        self.assertIsNone(s.check(49, False))
+        self.assertIsNone(s.check(45, False))
+        self.assertEqual(s.check(30, False).text, "conveniente")
+        self.assertEqual(s.check(15, False).text, "hoje")
+        a = s.check(5, False)
+        self.assertEqual(a.text, "agora")
+        self.assertTrue(a.critical)
+        self.assertIsNone(s.check(3, False))
+
+    def test_jump_shows_only_lowest_and_marks_all(self):
+        s = make()
+        self.assertEqual(s.check(12, False).text, "hoje")
+        self.assertIsNone(s.check(11, False))
+        self.assertEqual(s.check(5, False).text, "agora")
+
+    def test_small_bounce_does_not_refire(self):
+        s = make()
+        s.check(30, False)
+        self.assertIsNone(s.check(31, False))
+        self.assertIsNone(s.check(30, False))
+
+    def test_recharge_rearms_levels(self):
+        s = make()
+        s.check(30, False)
+        s.check(80, True)
+        self.assertEqual(s.check(50, False).text, "metade")
+
+    def test_no_discharge_alert_while_charging(self):
+        s = make()
+        self.assertIsNone(s.check(40, True))
+
+    def test_state_survives_restart(self):
+        store = {}
+        AlertState(effective_levels(CFG, 1), "cheio", store).check(30, False)
+        again = AlertState(effective_levels(CFG, 1), "cheio", store)
+        self.assertIsNone(again.check(30, False))
+
+    def test_mouse_steps(self):
+        s = make(step=10)
+        self.assertEqual(s.check(50, False).text, "metade")
+        self.assertEqual(s.check(40, False), None)
+        self.assertEqual(s.check(20, False).text, "hoje")
+        self.assertEqual(s.check(10, False).text, "agora")
+
+
+class FullCharge(unittest.TestCase):
+    def test_full_once_per_charge(self):
+        s = make()
+        self.assertIsNone(s.check(90, True))
+        self.assertEqual(s.check(100, True).text, "cheio")
+        self.assertIsNone(s.check(100, True))
+        s.check(100, False)
+        self.assertEqual(s.check(100, True).text, "cheio")
+
+    def test_full_disabled_with_empty_text(self):
+        s = AlertState(effective_levels(CFG, 1), "", {})
+        self.assertIsNone(s.check(100, True))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,183 @@
+"""Liga tudo: aparelhos → leituras → ícone da bandeja + avisos no pop-up."""
+import os
+import sys
+import threading
+import time
+import tkinter as tk
+
+import pystray
+
+from . import config, state, winutil
+from .alerts import AlertState, effective_levels
+from .devices import ALL
+from .popup import PopupManager
+from .render import tray_icon
+from .state import Tracker, fmt_minutes
+
+STARTUP_VBS = os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup\BateriaWidget.vbs")
+LAUNCHER = os.path.join(config.ROOT, "iniciar.pyw")
+
+
+class Runtime:
+    """Estado vivo de um aparelho: última leitura, previsão, avisos e ícone da bandeja."""
+
+    def __init__(self, device, cfg, app):
+        self.dev, self.app = device, app
+        store = state.section(device.id)
+        self.tracker = Tracker(store)
+        self.alerts = AlertState(effective_levels(cfg["alerta"], device.step), cfg["texto_carregado"],
+                                 store.setdefault("avisos", {}))
+        self.pct, self.charging, self.online = None, False, False
+        self.icon = pystray.Icon(f"bateria-{device.id}", tray_icon(None, False, device.glyph), f"{device.name}: procurando…")
+
+    def item(self):
+        return {"id": self.dev.id, "name": self.dev.name, "glyph": self.dev.glyph,
+                "pct": self.pct if self.online else self.tracker.s.get("last_pct"),
+                "charging": self.charging, "online": self.online}
+
+    def _set_icon(self, title):
+        self.icon.icon = tray_icon(self.pct if self.online else None, self.charging and self.online, self.dev.glyph)
+        self.icon.title = title[:127]
+
+    def on_reading(self, r):
+        self.tracker.update(r.pct, r.charging)
+        self.pct, self.charging, self.online = r.pct, r.charging, True
+        est = self.tracker.estimate_minutes()
+        if r.charging:
+            extra = "carregado" if r.pct >= 100 else (f"cheio em ~{fmt_minutes(est)}" if est else "carregando")
+        else:
+            extra = f"dura ~{fmt_minutes(est)}" if est else "calculando autonomia…"
+        self._set_icon(f"{self.dev.name}: {r.pct}%{' ⚡' if r.charging else ''} — {extra}")
+        alert = self.alerts.check(r.pct, r.charging)
+        state.save()
+        if alert:
+            self.app.popup.alert(self.dev.id, alert)
+
+    def on_offline(self, why):
+        self.tracker.reset()
+        self.online = False
+        last, when = self.tracker.s.get("last_pct"), self.tracker.s.get("last_seen")
+        info = f" (último: {last}% em {time.strftime('%d/%m %H:%M', time.localtime(when))})" if last is not None and when else ""
+        self._set_icon(f"{self.dev.name}: {why}{info}")
+
+    def show_last_known(self):
+        """Aparelhos que só avisam quando mudam: mostra o último valor salvo até chegar um novo."""
+        last, when = self.tracker.s.get("last_pct"), self.tracker.s.get("last_seen")
+        if last is None or not when:
+            return False
+        self.pct, self.charging, self.online = last, False, True
+        self._set_icon(f"{self.dev.name}: {last}% (última leitura {time.strftime('%d/%m %H:%M', time.localtime(when))})")
+        return True
+
+    # --------------------------------------------------------------- threads
+    def poll_loop(self):
+        while not self.app.stop.is_set():
+            try:
+                r = self.dev.read()
+                if r is None:
+                    self.on_offline("sem resposta — desligado ou dormindo")
+                else:
+                    self.on_reading(r)
+            except Exception as e:  # nunca derrubar o app por um aparelho
+                self.icon.title = f"{self.dev.name}: erro — {e}"[:127]
+            self.app.wake.wait(self.app.cfg["intervalo_consulta"])
+            self.app.wake.clear()
+
+    def listen_loop(self):
+        if not self.show_last_known():
+            self.on_offline("aguardando o aparelho avisar a bateria (desligue e ligue para ler)")
+        while not self.app.stop.is_set():
+            try:
+                self.dev.listen(self.on_reading, self.on_offline, self.app.stop)
+            except Exception as e:  # receptor removido etc.: tenta de novo
+                self.icon.title = f"{self.dev.name}: reconectando — {e}"[:127]
+                self.app.stop.wait(5)
+
+
+class App:
+    def __init__(self):
+        self.cfg = config.load()
+        self.stop = threading.Event()
+        self.wake = threading.Event()
+        enabled = self.cfg.get("aparelhos", {})
+        self.runtimes = [Runtime(cls(), self.cfg, self) for cls in ALL if enabled.get(cls.id, True)]
+        self.popup = None
+
+    # --------------------------------------------------------------- menu
+    def _menu(self):
+        corner_items = [
+            pystray.MenuItem(label, self._set_corner(key), radio=True,
+                             checked=lambda _i, k=key: self.cfg["popup"]["canto"] == k)
+            for key, label in config.CORNERS.items()
+        ]
+        return pystray.Menu(
+            pystray.MenuItem("Mostrar baterias", lambda: self.popup.summary(), default=True),
+            pystray.MenuItem("Posição do aviso", pystray.Menu(*corner_items)),
+            pystray.MenuItem("Testar aviso", lambda: self.popup.summary("Assim aparecem os avisos")),
+            pystray.MenuItem("Atualizar agora", lambda: self.wake.set()),
+            pystray.MenuItem("Abrir configurações", lambda: os.startfile(config.CONFIG_FILE)),
+            pystray.MenuItem("Iniciar com o Windows", self._toggle_startup, checked=lambda _i: os.path.exists(STARTUP_VBS)),
+            pystray.MenuItem("Sair", self.quit),
+        )
+
+    def _set_corner(self, key):
+        def action():
+            self.cfg["popup"]["canto"] = key
+            config.save_corner(key)
+            self.popup.summary("Os avisos vão aparecer aqui")
+        return action
+
+    def _write_startup(self):
+        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+        with open(STARTUP_VBS, "w", encoding="utf-8") as f:
+            f.write(f'CreateObject("WScript.Shell").Run """{pyw}"" ""{LAUNCHER}""", 0\n')
+
+    def _toggle_startup(self):
+        if os.path.exists(STARTUP_VBS):
+            os.remove(STARTUP_VBS)
+        else:
+            self._write_startup()
+
+    def quit(self):
+        self.stop.set()
+        self.wake.set()
+
+    def _items_for(self, ids):
+        return [rt.item() for rt in self.runtimes if ids is None or rt.dev.id in ids]
+
+    # --------------------------------------------------------------- execução
+    def run(self):
+        winutil.enable_dpi_awareness()
+        if os.path.exists(STARTUP_VBS):
+            self._write_startup()  # mantém o atalho apontando para o lançador atual
+        root = tk.Tk()
+        root.withdraw()
+        self.popup = PopupManager(root, self.cfg, self._items_for)
+        menu = self._menu()
+        for rt in self.runtimes:
+            rt.icon.menu = menu
+            rt.icon.run_detached()
+            rt.icon.visible = True
+            loop = rt.poll_loop if rt.dev.mode == "poll" else rt.listen_loop
+            threading.Thread(target=loop, daemon=True, name=rt.dev.id).start()
+
+        def watch():
+            if self.stop.is_set():
+                root.quit()
+            else:
+                root.after(300, watch)
+
+        watch()
+        root.mainloop()
+        for rt in self.runtimes:
+            rt.icon.stop()
+        state.save()
+
+
+def main():
+    if "--teste" in sys.argv:
+        for cls in ALL:
+            dev = cls()
+            print(f"{dev.name}:", dev.read() if dev.mode == "poll" else "(avisa sozinho — rode o widget para ouvir)")
+        return
+    App().run()

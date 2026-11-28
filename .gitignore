@@ -3,3 +3,4 @@ __pycache__/
 estado.json
 *.pcapng
 eventos_fone.log
+*.tmp
