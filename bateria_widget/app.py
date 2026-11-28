@@ -124,8 +124,14 @@ class App:
         def action():
             self.cfg["popup"]["canto"] = key
             config.save_corner(key)
+            self._refresh_menus()
             self.popup.summary("Os avisos vão aparecer aqui")
         return action
+
+    def _refresh_menus(self):
+        # o pystray só recalcula as marcações (✓/●) do menu quando pedimos
+        for rt in self.runtimes:
+            rt.icon.update_menu()
 
     def _write_startup(self):
         pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
@@ -137,6 +143,7 @@ class App:
             os.remove(STARTUP_VBS)
         else:
             self._write_startup()
+        self._refresh_menus()
 
     def quit(self):
         self.stop.set()
