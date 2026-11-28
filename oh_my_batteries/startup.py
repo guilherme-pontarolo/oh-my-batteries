@@ -6,6 +6,7 @@ from . import paths
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 VALUE_NAME = "OhMyBatteries"
+SETTINGS_KEY = r"Software\OhMyBatteries"  # the installer leaves its choices here
 LEGACY_VBS = os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup\BateriaWidget.vbs")
 
 
@@ -60,3 +61,21 @@ def refresh():
         enable()
     elif is_enabled():
         enable()
+
+
+def apply_installer_corner():
+    """Applies (once) the alert corner picked in the installer. Returns the corner applied, or None."""
+    import winreg
+    from . import config
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SETTINGS_KEY, 0,
+                            winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as k:
+            corner, _ = winreg.QueryValueEx(k, "InstallerCorner")
+            winreg.DeleteValue(k, "InstallerCorner")
+    except OSError:
+        return None
+    if corner not in config.CORNERS:
+        return None
+    paths.ensure_user_config()
+    config.save_corner(corner)
+    return corner

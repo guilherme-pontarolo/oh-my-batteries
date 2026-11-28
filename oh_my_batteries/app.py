@@ -223,4 +223,8 @@ def main():
         return
     paths.migrate_legacy(paths.SOURCE_ROOT)
     paths.ensure_user_config()
+    try:
+        startup.apply_installer_corner()
+    except Exception:
+        pass
     App().run()
