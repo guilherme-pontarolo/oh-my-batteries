@@ -157,42 +157,48 @@ def _font(size):
     return ImageFont.load_default()
 
 
-def _draw_glyph(d, kind, color, box):
-    """Desenha o símbolo do aparelho dentro de box=(x0, y0, x1, y1)."""
-    x0, y0, x1, y1 = box
-    dark = (0, 0, 0, 255)
+def _glyph_layer(kind, color):
+    """Símbolo do aparelho ocupando o ícone inteiro (vira o fundo semitransparente)."""
+    layer = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
     if kind == "fone":
-        cx, w = (x0 + x1) / 2, x1 - x0
-        d.arc((x0 + 3, y0, x1 - 3, y1 + (y1 - y0)), 180, 360, fill=dark, width=8)
-        d.arc((x0 + 3, y0, x1 - 3, y1 + (y1 - y0)), 180, 360, fill=color, width=4)
-        for cx0 in (x0, x1 - w * 0.3):
-            d.rounded_rectangle((cx0, y0 + (y1 - y0) * 0.45, cx0 + w * 0.3, y1), radius=4, fill=color, outline=dark, width=2)
-    else:  # mouse: corpo oval com divisão dos botões
-        d.rounded_rectangle(box, radius=(x1 - x0) // 2, fill=color, outline=dark, width=2)
-        cx = (x0 + x1) // 2
-        d.line((cx, y0 + 1, cx, y0 + (y1 - y0) * 0.42), fill=dark, width=2)
-        d.line((x0 + 1, y0 + (y1 - y0) * 0.42, x1 - 1, y0 + (y1 - y0) * 0.42), fill=dark, width=2)
+        d.arc((6, 2, 58, 58), 180, 360, fill=color, width=8)           # arco da cabeça
+        d.rectangle((6, 30, 13, 40), fill=color)                       # hastes
+        d.rectangle((51, 30, 58, 40), fill=color)
+        d.rounded_rectangle((0, 34, 20, 63), radius=7, fill=color)     # conchas
+        d.rounded_rectangle((44, 34, 64, 63), radius=7, fill=color)
+    else:  # mouse
+        d.rounded_rectangle((12, 0, 52, 63), radius=20, fill=color)
+        cut = (0, 0, 0, 0)
+        d.line((32, 0, 32, 24), fill=cut, width=3)                    # divisão dos botões
+        d.line((12, 24, 52, 24), fill=cut, width=3)
+        d.rounded_rectangle((29, 8, 35, 18), radius=3, fill=cut)        # rodinha
+    return layer
 
 
 def make_icon(pct, charging, kind="mouse"):
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
     if pct is None:
-        color, text = (140, 140, 140, 255), "?"
+        color, text = (150, 150, 150, 255), "?"
     else:
-        color = (220, 60, 60, 255) if pct <= LOW_PCT else (235, 180, 40, 255) if pct <= 40 else (70, 190, 90, 255)
+        color = (230, 70, 70, 255) if pct <= LOW_PCT else (240, 190, 50, 255) if pct <= 40 else (80, 200, 100, 255)
         text = "F" if pct >= 100 else str(pct)
-    # símbolo do aparelho na coluna da esquerda, pintado com a cor da bateria
-    box = (0, 6, 19, 60) if kind == "mouse" else (0, 14, 22, 54)
-    _draw_glyph(d, kind, color, box)
-    if charging:  # raio por cima do símbolo
-        bx, by = box[0] + (box[2] - box[0]) / 2, box[1] + (box[3] - box[1]) / 2
-        bolt = [(bx + 3, by - 18), (bx - 7, by + 2), (bx - 1, by + 2), (bx - 4, by + 18), (bx + 8, by - 3), (bx + 2, by - 3), (bx + 6, by - 18)]
-        d.polygon(bolt, fill=(255, 230, 0, 255), outline=(0, 0, 0, 255), width=2)
-    font = _font(41 if len(text) <= 2 else 30)
+    # fundo: símbolo do aparelho com opacidade reduzida
+    bg = _glyph_layer(kind, color)
+    bg.putalpha(bg.getchannel("A").point(lambda a: a * 60 // 100))
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    img.alpha_composite(bg)
+    d = ImageDraw.Draw(img)
+    # percentual na frente
+    font = _font(40 if len(text) <= 2 else 30)
     w = d.textlength(text, font=font)
-    x = 20 + max(0, (44 - w) / 2)
-    d.text((x - 1, 4), text, font=font, fill=(255, 255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0, 255))
+    d.text(((64 - w) / 2, 0), text, font=font, fill=(255, 255, 255, 255), stroke_width=3, stroke_fill=(0, 0, 0, 255))
+    # barra de bateria na frente, embaixo
+    d.rounded_rectangle((1, 50, 62, 63), radius=4, fill=(0, 0, 0, 255))
+    if pct:
+        d.rounded_rectangle((4, 53, 4 + max(4, int(55 * pct / 100)), 60), radius=2, fill=color)
+    if charging:  # raio no canto, sobre a barra
+        bolt = [(50, 36), (42, 51), (48, 51), (44, 64), (58, 46), (51, 46), (56, 36)]
+        d.polygon(bolt, fill=(255, 230, 0, 255), outline=(0, 0, 0, 255), width=2)
     return img
 
 
