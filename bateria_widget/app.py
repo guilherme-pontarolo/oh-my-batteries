@@ -8,6 +8,7 @@ import tkinter as tk
 import pystray
 
 from . import config, state, winutil
+from .i18n import set_language, t
 from .alerts import AlertState, effective_levels
 from .devices import ALL
 from .popup import PopupManager
@@ -18,6 +19,10 @@ STARTUP_VBS = os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\St
 LAUNCHER = os.path.join(config.ROOT, "iniciar.pyw")
 
 
+def _when(ts):
+    return time.strftime(t("fmt.date"), time.localtime(ts))
+
+
 class Runtime:
     """Estado vivo de um aparelho: última leitura, previsão, avisos e ícone da bandeja."""
 
@@ -25,10 +30,11 @@ class Runtime:
         self.dev, self.app = device, app
         store = state.section(device.id)
         self.tracker = Tracker(store)
-        self.alerts = AlertState(effective_levels(cfg["alerta"], device.step), cfg["texto_carregado"],
+        self.alerts = AlertState(effective_levels(cfg["alert"], device.step, lambda tier: t(f"alert.tier{tier}")),
+                                 t("alert.full") if cfg["alert_when_charged"] else "",
                                  store.setdefault("avisos", {}))
         self.pct, self.charging, self.online = None, False, False
-        self.icon = pystray.Icon(f"bateria-{device.id}", tray_icon(None, False, device.glyph), f"{device.name}: procurando…")
+        self.icon = pystray.Icon(f"bateria-{device.id}", tray_icon(None, False, device.glyph), t("tip.searching", name=device.name))
 
     def item(self):
         return {"id": self.dev.id, "name": self.dev.name, "glyph": self.dev.glyph,
@@ -44,10 +50,10 @@ class Runtime:
         self.pct, self.charging, self.online = r.pct, r.charging, True
         est = self.tracker.estimate_minutes()
         if r.charging:
-            extra = "carregado" if r.pct >= 100 else (f"cheio em ~{fmt_minutes(est)}" if est else "carregando")
+            extra = t("tip.charged") if r.pct >= 100 else (t("tip.full_in", time=fmt_minutes(est)) if est else t("tip.charging"))
         else:
-            extra = f"dura ~{fmt_minutes(est)}" if est else "calculando autonomia…"
-        self._set_icon(f"{self.dev.name}: {r.pct}%{' ⚡' if r.charging else ''} — {extra}")
+            extra = t("tip.lasts", time=fmt_minutes(est)) if est else t("tip.estimating")
+        self._set_icon(t("tip.reading", name=self.dev.name, pct=r.pct, bolt=" ⚡" if r.charging else "", extra=extra))
         alert = self.alerts.check(r.pct, r.charging)
         state.save()
         if alert:
@@ -57,8 +63,8 @@ class Runtime:
         self.tracker.reset()
         self.online = False
         last, when = self.tracker.s.get("last_pct"), self.tracker.s.get("last_seen")
-        info = f" (último: {last}% em {time.strftime('%d/%m %H:%M', time.localtime(when))})" if last is not None and when else ""
-        self._set_icon(f"{self.dev.name}: {why}{info}")
+        info = t("tip.last", pct=last, when=_when(when)) if last is not None and when else ""
+        self._set_icon(f"{self.dev.name}: {t(why)}{info}")
 
     def show_last_known(self):
         """Aparelhos que só avisam quando mudam: mostra o último valor salvo até chegar um novo."""
@@ -66,7 +72,7 @@ class Runtime:
         if last is None or not when:
             return False
         self.pct, self.charging, self.online = last, False, True
-        self._set_icon(f"{self.dev.name}: {last}% (última leitura {time.strftime('%d/%m %H:%M', time.localtime(when))})")
+        self._set_icon(t("tip.last_reading", name=self.dev.name, pct=last, when=_when(when)))
         return True
 
     # --------------------------------------------------------------- threads
@@ -75,57 +81,58 @@ class Runtime:
             try:
                 r = self.dev.read()
                 if r is None:
-                    self.on_offline("sem resposta — desligado ou dormindo")
+                    self.on_offline("offline.no_response")
                 else:
                     self.on_reading(r)
             except Exception as e:  # nunca derrubar o app por um aparelho
-                self.icon.title = f"{self.dev.name}: erro — {e}"[:127]
-            self.app.wake.wait(self.app.cfg["intervalo_consulta"])
+                self.icon.title = t("tip.error", name=self.dev.name, error=e)[:127]
+            self.app.wake.wait(self.app.cfg["poll_interval"])
             self.app.wake.clear()
 
     def listen_loop(self):
         if not self.show_last_known():
-            self.on_offline("aguardando o aparelho avisar a bateria (desligue e ligue para ler)")
+            self.on_offline("offline.waiting")
         while not self.app.stop.is_set():
             try:
                 self.dev.listen(self.on_reading, self.on_offline, self.app.stop)
             except Exception as e:  # receptor removido etc.: tenta de novo
-                self.icon.title = f"{self.dev.name}: reconectando — {e}"[:127]
+                self.icon.title = t("tip.reconnecting", name=self.dev.name, error=e)[:127]
                 self.app.stop.wait(5)
 
 
 class App:
     def __init__(self):
         self.cfg = config.load()
+        set_language(self.cfg["language"])
         self.stop = threading.Event()
         self.wake = threading.Event()
-        enabled = self.cfg.get("aparelhos", {})
+        enabled = self.cfg.get("devices", {})
         self.runtimes = [Runtime(cls(), self.cfg, self) for cls in ALL if enabled.get(cls.id, True)]
         self.popup = None
 
     # --------------------------------------------------------------- menu
     def _menu(self):
         corner_items = [
-            pystray.MenuItem(label, self._set_corner(key), radio=True,
-                             checked=lambda _i, k=key: self.cfg["popup"]["canto"] == k)
-            for key, label in config.CORNERS.items()
+            pystray.MenuItem(t(f"corner.{key}"), self._set_corner(key), radio=True,
+                             checked=lambda _i, k=key: self.cfg["popup"]["corner"] == k)
+            for key in config.CORNERS
         ]
         return pystray.Menu(
-            pystray.MenuItem("Mostrar baterias", lambda: self.popup.summary(), default=True),
-            pystray.MenuItem("Posição do aviso", pystray.Menu(*corner_items)),
-            pystray.MenuItem("Testar aviso", lambda: self.popup.summary("Assim aparecem os avisos")),
-            pystray.MenuItem("Atualizar agora", lambda: self.wake.set()),
-            pystray.MenuItem("Abrir configurações", lambda: os.startfile(config.CONFIG_FILE)),
-            pystray.MenuItem("Iniciar com o Windows", self._toggle_startup, checked=lambda _i: os.path.exists(STARTUP_VBS)),
-            pystray.MenuItem("Sair", self.quit),
+            pystray.MenuItem(t("menu.show"), lambda: self.popup.summary(), default=True),
+            pystray.MenuItem(t("menu.corner"), pystray.Menu(*corner_items)),
+            pystray.MenuItem(t("menu.test"), lambda: self.popup.summary(t("popup.test"))),
+            pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
+            pystray.MenuItem(t("menu.settings"), lambda: os.startfile(config.CONFIG_FILE)),
+            pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: os.path.exists(STARTUP_VBS)),
+            pystray.MenuItem(t("menu.quit"), self.quit),
         )
 
     def _set_corner(self, key):
         def action():
-            self.cfg["popup"]["canto"] = key
+            self.cfg["popup"]["corner"] = key
             config.save_corner(key)
             self._refresh_menus()
-            self.popup.summary("Os avisos vão aparecer aqui")
+            self.popup.summary(t("popup.corner"))
         return action
 
     def _refresh_menus(self):
@@ -182,9 +189,10 @@ class App:
 
 
 def main():
-    if "--teste" in sys.argv:
+    if "--test" in sys.argv or "--teste" in sys.argv:
+        set_language(config.load()["language"])
         for cls in ALL:
             dev = cls()
-            print(f"{dev.name}:", dev.read() if dev.mode == "poll" else "(avisa sozinho — rode o widget para ouvir)")
+            print(f"{dev.name}:", dev.read() if dev.mode == "poll" else t("test.listens"))
         return
     App().run()

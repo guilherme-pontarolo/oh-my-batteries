@@ -49,7 +49,7 @@ def _glyph_headset(d, cx, cy, s, color, w):
         d.rounded_rectangle((x0, cy + s * 0.08, x0 + cw, cy + s * 0.08 + ch), radius=cw * 0.35, fill=color)
 
 
-GLYPHS = {"mouse": _glyph_mouse, "fone": _glyph_headset}
+GLYPHS = {"mouse": _glyph_mouse, "headset": _glyph_headset}
 
 
 def _bolt(d, cx, cy, h, fill, outline=None, ow=0):

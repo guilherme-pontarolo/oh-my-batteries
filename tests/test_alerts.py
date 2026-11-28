@@ -7,10 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bateria_widget.alerts import AlertState, effective_levels  # noqa: E402
 
 CFG = [
-    {"nivel": 50, "texto": "metade"},
-    {"nivel": 30, "texto": "conveniente"},
-    {"nivel": 15, "texto": "hoje"},
-    {"nivel": 5, "texto": "agora", "critico": True},
+    {"level": 50, "text": "metade"},
+    {"level": 30, "text": "conveniente"},
+    {"level": 15, "text": "hoje"},
+    {"level": 5, "text": "agora", "critical": True},
 ]
 
 
@@ -28,9 +28,15 @@ class EffectiveLevels(unittest.TestCase):
         self.assertTrue(levels[-1].critical)
 
     def test_collision_keeps_most_critical(self):
-        cfg = [{"nivel": 12, "texto": "a"}, {"nivel": 18, "texto": "b"}]
+        cfg = [{"level": 12, "text": "a"}, {"level": 18, "text": "b"}]
         (only,) = effective_levels(cfg, 10)
         self.assertEqual((only.level, only.text), (20, "a"))
+
+
+    def test_default_text_by_tier(self):
+        cfg = [{"level": 5}, {"level": 50}, {"level": 30}]
+        texts = [a.text for a in effective_levels(cfg, 1, default_text=lambda tier: f"t{tier}")]
+        self.assertEqual(texts, ["t0", "t1", "t2"])
 
 
 class Discharge(unittest.TestCase):

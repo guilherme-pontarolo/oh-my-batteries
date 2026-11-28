@@ -15,7 +15,7 @@ class Device:
     id: str = ""
     #: nome exibido no pop-up e no ícone da bandeja
     name: str = ""
-    #: desenho do aparelho: uma das chaves de render.GLYPHS ("mouse", "fone", ...)
+    #: desenho do aparelho: uma das chaves de render.GLYPHS ("mouse", "headset", ...)
     glyph: str = "mouse"
     #: resolução da bateria em %: 10 se o aparelho só informa 0, 10, 20...; 1 se informa exato
     step: int = 1
@@ -31,7 +31,8 @@ class Device:
                stop: threading.Event) -> None:
         """(mode="listen") Fica escutando até `stop` ser sinalizado.
 
-        Chame on_reading(Reading) a cada nova leitura e on_offline("motivo") quando o aparelho sumir.
+        Chame on_reading(Reading) a cada nova leitura e on_offline(motivo) quando o aparelho sumir.
+        `motivo` é uma chave de i18n.py ("offline.off", "offline.receiver", ...) ou um texto livre.
         Pode lançar OSError se o receptor for removido: o app espera alguns segundos e chama de novo.
         """
         raise NotImplementedError

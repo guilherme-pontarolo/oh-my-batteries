@@ -30,15 +30,15 @@ def _log(data):
 
 class MchoseV9Pro(Device):
     id = "mchose_v9pro"
-    name = "Fone V9 Pro"
-    glyph = "fone"
+    name = "MCHOSE V9 Pro"
+    glyph = "headset"
     step = 1
     mode = "listen"
 
     def listen(self, on_reading, on_offline, stop):
         path = next((d["path"] for d in hid.enumerate(VID, PID) if d["usage_page"] == USAGE_PAGE), None)
         if path is None:
-            on_offline("receptor não conectado")
+            on_offline("offline.receiver")
             stop.wait(10)
             return
         h = hid.device()
@@ -52,7 +52,7 @@ class MchoseV9Pro(Device):
                 _log(data.hex(" "))
                 if data[0] == 0x55 and data[1] == 0x65:
                     if data[3] == 0x1A:
-                        on_offline("fone desligado ou fora de alcance")
+                        on_offline("offline.off")
                     else:
                         on_reading(Reading(pct=min(data[2], 100)))
         finally:

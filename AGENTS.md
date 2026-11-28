@@ -1,60 +1,63 @@
 # AGENTS.md
 
-Guia para assistentes de IA (e pessoas) que vão mexer neste projeto.
+Guide for AI coding assistants (and humans) working on this project.
 
-## O que é
-App de bandeja para **Windows** que lê a bateria de periféricos sem fio direto pelo USB HID (sem o software do
-fabricante) e avisa em níveis-chave com um pop-up discreto no estilo do widget "Baterias" do iOS.
-Python 3.11+, dependências em `requirements.txt` (`hidapi`, `pystray`, `pillow`; `tkinter` vem com o Python).
+## What it is
+A **Windows** tray app that reads the battery of wireless peripherals directly over USB HID (no vendor software)
+and alerts at key levels with a discreet iOS-style pop-up. Python 3.11+, dependencies in `requirements.txt`
+(`hidapi`, `pystray`, `pillow`; `tkinter` ships with Python).
 
-## Mapa do código
-| Arquivo | Papel |
+## Code map
+| Path | Role |
 |---|---|
-| `iniciar.pyw` | lançador sem console (usado pelo "Iniciar com o Windows") |
-| `bateria_widget/app.py` | liga tudo: threads por aparelho, ícones da bandeja, menu |
-| `bateria_widget/devices/` | **um arquivo por aparelho** + `base.py` (contrato) + `__init__.py` (registro `ALL`) |
-| `bateria_widget/alerts.py` | quando avisar (lógica pura, testada) |
-| `bateria_widget/popup.py` | janela do pop-up (tkinter), fila de avisos, segurar em tela cheia |
-| `bateria_widget/render.py` | desenho dos anéis, símbolos (`GLYPHS`) e do cartão do pop-up |
-| `bateria_widget/winutil.py` | chamadas do Windows via `ctypes` (tela cheia, área de trabalho, sem foco) |
-| `bateria_widget/state.py` | `estado.json`: última leitura, avisos já disparados, previsão aprendida |
-| `bateria_widget/config.py` | lê `config.toml` com valores padrão |
-| `config.toml` | configuração do usuário (níveis, textos, tempos, canto, aparelhos ligados) |
-| `docs/design/` | decisões de design e o porquê |
+| `iniciar.pyw` | console-less launcher (used by "Start with Windows") |
+| `bateria_widget/app.py` | wires everything: one thread per device, tray icons, menu |
+| `bateria_widget/devices/` | **one file per device** + `base.py` (interface) + `__init__.py` (`ALL` registry) |
+| `bateria_widget/alerts.py` | when to alert (pure logic, unit-tested) |
+| `bateria_widget/popup.py` | pop-up window (tkinter), alert queue, holding alerts during fullscreen |
+| `bateria_widget/render.py` | ring drawing, device glyphs (`GLYPHS`) and the pop-up card |
+| `bateria_widget/winutil.py` | Windows calls via `ctypes` (fullscreen, work area, no-focus windows) |
+| `bateria_widget/i18n.py` | translations (`en`, `pt`) and language detection |
+| `bateria_widget/state.py` | `estado.json`: last reading, alerts already fired, learned charge/discharge rates |
+| `bateria_widget/config.py` | loads `config.toml` over defaults |
+| `config.toml` | user settings (levels, texts, durations, corner, language, enabled devices) |
+| `docs/design/` | design decisions and their rationale |
 
-`estado.json` e `eventos_fone.log` são gerados em tempo de execução e não vão para o git.
+`estado.json` and `eventos_fone.log` are generated at runtime and are git-ignored.
 
-## Como rodar e testar
+## Run and test
 ```bat
 py -m pip install -r requirements.txt
-py -m bateria_widget            :: com console (vê erros)
-pyw iniciar.pyw                 :: sem console
-py -m bateria_widget --teste    :: lê os aparelhos "poll" uma vez e sai
-py -m unittest discover tests   :: testes (não precisam de hardware nem de Windows)
+py -m bateria_widget            :: with a console (shows errors)
+pyw iniciar.pyw                 :: without a console
+py -m bateria_widget --test     :: reads "poll" devices once and exits
+py -m unittest discover tests   :: tests (no hardware or Windows needed)
 ```
-Só um processo por vez deve rodar (feche pelo menu da bandeja → Sair).
+Run only one instance at a time (tray menu → Quit).
 
-## Adicionar um aparelho
-1. **Descubra o protocolo.** Com Wireshark + USBPcap, grave o tráfego USB enquanto o software oficial mostra a
-   bateria (de preferência em dois níveis diferentes e com/sem cabo). Procure a mensagem cujo valor muda com a
-   bateria. Alguns aparelhos respondem a um pedido (feature/output report); outros avisam sozinhos (input report).
-   Se o software oficial for Electron, o JavaScript em `resources/app` pode revelar o protocolo.
-2. **Crie `bateria_widget/devices/<fabricante>_<modelo>.py`** com uma subclasse de `Device` (`devices/base.py`):
-   - `id` (estável, vira chave no `config.toml` e no `estado.json`), `name`, `glyph`, `step` (resolução em %),
-   - `mode = "poll"` + `read()` que retorna `Reading(pct, charging)` ou `None`, **ou**
-   - `mode = "listen"` + `listen(on_reading, on_offline, stop)` que bloqueia escutando.
-   Documente o protocolo na docstring do módulo (VID:PID, interface, usage page, bytes) — veja os dois existentes.
-3. **Registre** a classe em `ALL` em `devices/__init__.py` e adicione `<id> = true` em `[aparelhos]` no `config.toml`.
-4. Se precisar de outro desenho, adicione uma função em `render.GLYPHS` (assinatura `(draw, cx, cy, size, color, width)`).
-5. Atualize a tabela de aparelhos no `README.md`.
+## Adding a device
+1. **Find the protocol.** With Wireshark + USBPcap, record USB traffic while the official software shows the battery
+   (ideally at two different levels, and with/without the cable). Look for the message whose value changes with the
+   battery. Some devices answer a request (feature/output report); others report on their own (input report).
+   If the official software is an Electron app, the JavaScript under `resources/app` may reveal the protocol.
+2. **Create `bateria_widget/devices/<vendor>_<model>.py`** with a `Device` subclass (`devices/base.py`):
+   - `id` (stable: it's the key in `config.toml` and `estado.json`), `name`, `glyph`, `step` (resolution in %),
+   - `mode = "poll"` + `read()` returning `Reading(pct, charging)` or `None`, **or**
+   - `mode = "listen"` + `listen(on_reading, on_offline, stop)` that blocks while listening.
+   Document the protocol in the module docstring (VID:PID, interface, usage page, bytes) — see the existing two.
+3. **Register** the class in `ALL` in `devices/__init__.py` and add `<id> = true` under `[devices]` in `config.toml`.
+4. If it needs another drawing, add a function to `render.GLYPHS` (signature `(draw, cx, cy, size, color, width)`).
+5. Update the device tables in `README.md` and `README.pt-BR.md`.
 
-**Não mande comandos HID adivinhados** para um aparelho: um comando errado pode mudar configurações ou entrar em
-modo de atualização de firmware. Reproduza só o que o software oficial envia.
+**Never send guessed HID commands** to a device: a wrong command can change settings or put it into firmware-update
+mode. Only replay what the official software sends.
 
-## Convenções
-- Interface, mensagens e documentação em **português**; nomes no código em inglês.
-- O núcleo não pode conhecer detalhes de aparelhos: tudo que é específico fica em `devices/`.
-- Nada de chamadas de rede. Nada de dependência nova sem necessidade (prefira a biblioteca padrão).
-- Lógica que não depende de hardware vai para módulos puros com teste em `tests/`.
-- Threads de aparelho nunca podem derrubar o app: capture exceções no loop e mostre no tooltip.
-- O pop-up nunca pode roubar o foco nem ficar por cima de jogos em tela cheia (veja `popup.py`/`winutil.py`).
+## Conventions
+- All user-facing text goes through `i18n.t()`; add every new key to **both** `EN` and `PT`.
+- Code identifiers and config keys in English. Some older comments/docstrings are in Portuguese; new ones may be
+  in English.
+- The core must not know device specifics: everything device-specific lives in `devices/`.
+- No network calls. No new dependency without a strong reason (prefer the standard library).
+- Hardware-independent logic goes into pure modules with tests in `tests/`.
+- Device threads must never crash the app: catch exceptions in the loop and show them in the tooltip.
+- The pop-up must never steal focus nor sit on top of fullscreen games (see `popup.py` / `winutil.py`).

@@ -92,10 +92,11 @@ class Tracker:
 
 
 def fmt_minutes(m):
+    from .i18n import t
     m = int(round(m))
     if m < 60:
-        return f"{m} min"
+        return t("time.min", m=m)
     h, mm = divmod(m, 60)
     if h >= 48:
-        return f"{h // 24} dias"
-    return f"{h}h{mm:02d}"
+        return t("time.days", d=h // 24)
+    return t("time.hm", h=h, m=mm)

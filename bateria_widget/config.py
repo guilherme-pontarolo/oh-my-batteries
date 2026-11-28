@@ -1,4 +1,4 @@
-"""Leitura do config.toml (com valores padrão) e gravação da escolha de canto."""
+"""Reads config.toml (merged over defaults) and saves the chosen screen corner."""
 import os
 import re
 import tomllib
@@ -6,30 +6,26 @@ import tomllib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_FILE = os.path.join(ROOT, "config.toml")
 
-CORNERS = {
-    "inferior-direito": "Inferior direito",
-    "inferior-esquerdo": "Inferior esquerdo",
-    "superior-direito": "Superior direito",
-    "superior-esquerdo": "Superior esquerdo",
-}
+CORNERS = ("bottom-right", "bottom-left", "top-right", "top-left")
 
 DEFAULTS = {
-    "texto_carregado": "Carregado — pode tirar do cabo",
-    "intervalo_consulta": 60,
+    "language": "auto",
+    "poll_interval": 60,
+    "alert_when_charged": True,
     "popup": {
-        "canto": "inferior-direito",
-        "margem": 16,
-        "duracao": 5,
-        "duracao_critico": 10,
-        "segurar_em_tela_cheia": True,
+        "corner": "bottom-right",
+        "margin": 16,
+        "duration": 5,
+        "critical_duration": 10,
+        "hold_while_fullscreen": True,
     },
-    "alerta": [
-        {"nivel": 50, "texto": "Metade da bateria"},
-        {"nivel": 30, "texto": "Carregue quando for conveniente"},
-        {"nivel": 15, "texto": "Carregue hoje"},
-        {"nivel": 5, "texto": "Vai acabar — carregue agora", "critico": True},
+    "alert": [
+        {"level": 50},
+        {"level": 30},
+        {"level": 15},
+        {"level": 5, "critical": True},
     ],
-    "aparelhos": {},
+    "devices": {},
 }
 
 
@@ -45,13 +41,13 @@ def load(path=CONFIG_FILE):
             cfg[key].update(value)
         else:
             cfg[key] = value
-    if cfg["popup"]["canto"] not in CORNERS:
-        cfg["popup"]["canto"] = DEFAULTS["popup"]["canto"]
+    if cfg["popup"]["corner"] not in CORNERS:
+        cfg["popup"]["corner"] = DEFAULTS["popup"]["corner"]
     return cfg
 
 
 def save_corner(corner, path=CONFIG_FILE):
-    """Troca só a linha `canto = ...` do arquivo, preservando os comentários."""
+    """Rewrites only the `corner = ...` line, keeping the comments."""
     if corner not in CORNERS:
         raise ValueError(corner)
     try:
@@ -59,7 +55,7 @@ def save_corner(corner, path=CONFIG_FILE):
             text = f.read()
     except OSError:
         return
-    new, n = re.subn(r'(?m)^(\s*canto\s*=\s*)"[^"]*"', rf'\g<1>"{corner}"', text, count=1)
+    new, n = re.subn(r'(?m)^(\s*corner\s*=\s*)"[^"]*"', rf'\g<1>"{corner}"', text, count=1)
     if n:
         with open(path, "w", encoding="utf-8") as f:
             f.write(new)

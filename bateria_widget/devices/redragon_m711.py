@@ -26,7 +26,7 @@ def _packet(cmd):
 
 class RedragonM711(Device):
     id = "redragon_m711"
-    name = "Mouse M711-PRO"
+    name = "Redragon M711-PRO"
     glyph = "mouse"
     step = 10
     mode = "poll"

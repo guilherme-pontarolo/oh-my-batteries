@@ -55,10 +55,10 @@ class PopupManager:
                 if msg[0] == "alert":
                     self.pending[msg[1]] = msg[2]  # só o aviso mais recente de cada aparelho
                 else:
-                    self._show(self.items_for(None), msg[1], self.cfg["popup"]["duracao"])
+                    self._show(self.items_for(None), msg[1], self.cfg["popup"]["duration"])
         except queue.Empty:
             pass
-        if self.pending and not (self.cfg["popup"]["segurar_em_tela_cheia"] and winutil.is_fullscreen()):
+        if self.pending and not (self.cfg["popup"]["hold_while_fullscreen"] and winutil.is_fullscreen()):
             alerts, self.pending = self.pending, {}
             items = self.items_for(list(alerts))
             if len(items) == 1:
@@ -67,15 +67,15 @@ class PopupManager:
                 names = {it["id"]: it["name"] for it in items}
                 message = "\n".join(f"{names[i]}: {a.text}" for i, a in alerts.items())
             critical = any(a.critical for a in alerts.values())
-            self._show(items, message, self.cfg["popup"]["duracao_critico" if critical else "duracao"])
+            self._show(items, message, self.cfg["popup"]["critical_duration" if critical else "duration"])
         self.root.after(250, self._tick)
 
     def _position(self, w, h):
         left, top, right, bottom = winutil.work_area()
-        m = int(self.cfg["popup"]["margem"] * self.scale)
-        corner = self.cfg["popup"]["canto"]
-        x = right - w - m if corner.endswith("direito") else left + m
-        y = bottom - h - m if corner.startswith("inferior") else top + m
+        m = int(self.cfg["popup"]["margin"] * self.scale)
+        corner = self.cfg["popup"]["corner"]
+        x = right - w - m if corner.endswith("right") else left + m
+        y = bottom - h - m if corner.startswith("bottom") else top + m
         return x, y
 
     def _show(self, items, message, seconds):

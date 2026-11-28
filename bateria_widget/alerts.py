@@ -12,13 +12,16 @@ class Alert:
     critical: bool = False
 
 
-def effective_levels(alert_cfg, step):
+def effective_levels(alert_cfg, step, default_text=lambda tier: ""):
     """Arredonda os níveis para cima no degrau do aparelho (step=10: 15→20, 5→10).
-    Se dois caem no mesmo valor, fica o mais crítico (o de nível original menor)."""
+    Se dois caem no mesmo valor, fica o mais crítico (o de nível original menor).
+    Itens sem "text" usam default_text(tier), onde tier 0 é o nível mais alto da lista."""
     out = {}
-    for a in sorted(alert_cfg, key=lambda a: a["nivel"], reverse=True):
-        lvl = int(math.ceil(a["nivel"] / step) * step) if step > 1 else int(a["nivel"])
-        out[lvl] = Alert(lvl, a.get("texto", ""), bool(a.get("critico", False)))
+    ordered = sorted(alert_cfg, key=lambda a: a["level"], reverse=True)
+    for tier, a in enumerate(ordered):
+        lvl = int(math.ceil(a["level"] / step) * step) if step > 1 else int(a["level"])
+        text = a.get("text") or default_text(min(tier, 3))
+        out[lvl] = Alert(lvl, text, bool(a.get("critical", False)))
     return sorted(out.values(), key=lambda a: a.level, reverse=True)
 
 
