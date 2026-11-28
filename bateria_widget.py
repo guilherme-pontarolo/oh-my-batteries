@@ -287,20 +287,20 @@ def headset_loop(dev, app):
                 if not r:
                     continue
                 data = bytes(r[:8])
+                _log_event(data)  # diagnóstico: registra tudo que o fone manda
                 if data[0] == 0x55 and data[1] == 0x65:
                     pct, status = data[2], data[3]
                     if status == 0x1A:
                         dev.show_offline("fone desligado ou fora de alcance")
                     else:
-                        if status != 0x02:
-                            _log_event(data)
                         dev.show(min(pct, 100), False)  # status de carga ainda não mapeado
                 elif data[0] == 0x55 and data[1] == 0x11:
                     pass  # fone conectou; a bateria chega na mensagem seguinte
-                elif data[0] == 0x55:
-                    _log_event(data)
         except OSError:
             app.stopping.wait(5)  # receptor removido: tenta de novo
+        except Exception as e:  # nunca deixar a escuta morrer
+            _log_event(f"ERRO {e!r}".encode())
+            app.stopping.wait(5)
         finally:
             h.close()
 
