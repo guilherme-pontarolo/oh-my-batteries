@@ -52,6 +52,15 @@ class Paths(unittest.TestCase):
         with open(paths.state_file(), encoding="utf-8") as f:
             self.assertEqual(f.read(), '{"a": 1}')
 
+    def test_prepare_migrates_legacy_config_before_copying_default(self):
+        old = os.path.join(self._tmp.name, "old")
+        os.makedirs(old)
+        with open(os.path.join(old, "config.toml"), "w", encoding="utf-8") as f:
+            f.write('language = "en"\n')
+        self.assertEqual(paths.prepare_user_data(old), paths.config_file())
+        with open(paths.config_file(), encoding="utf-8") as f:
+            self.assertEqual(f.read(), 'language = "en"\n')
+
 
 if __name__ == "__main__":
     unittest.main()

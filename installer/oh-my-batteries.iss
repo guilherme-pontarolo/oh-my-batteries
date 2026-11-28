@@ -59,10 +59,13 @@ Name: "{autoprograms}\Oh My Batteries"; Filename: "{app}\OhMyBatteries.exe"
 
 [Registry]
 ; Start with Windows — same value the tray menu toggles
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "OhMyBatteries"; ValueData: """{app}\OhMyBatteries.exe"""; Flags: uninsdeletevalue; Tasks: startup
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "OhMyBatteries"; Flags: deletevalue; Check: not WizardIsTaskSelected('startup')
+; On an upgrade the user's current choices (made in the tray menu) are kept: these entries only apply to a first install.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "OhMyBatteries"; ValueData: """{app}\OhMyBatteries.exe"""; Tasks: startup; Check: not IsUpgrade
+; Always remove the Run value on uninstall, even if "Start with Windows" was enabled later from the tray menu
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "OhMyBatteries"; Flags: uninsdeletevalue
 ; Corner picked below; the app applies it to config.toml on its next start and deletes the value
-Root: HKCU; Subkey: "Software\OhMyBatteries"; ValueType: string; ValueName: "InstallerCorner"; ValueData: "{code:GetCorner}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\OhMyBatteries"; ValueType: string; ValueName: "InstallerCorner"; ValueData: "{code:GetCorner}"; Check: ShouldWriteCorner
+Root: HKCU; Subkey: "Software\OhMyBatteries"; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\OhMyBatteries.exe"; Description: "{cm:LaunchProgram,Oh My Batteries}"; Flags: nowait postinstall skipifsilent
@@ -70,6 +73,17 @@ Filename: "{app}\OhMyBatteries.exe"; Description: "{cm:LaunchProgram,Oh My Batte
 [Code]
 var
   CornerPage: TInputOptionWizardPage;
+  Upgrade: Boolean;
+
+function IsUpgrade: Boolean;
+begin
+  Result := Upgrade;
+end;
+
+function ShouldWriteCorner: Boolean;
+begin
+  Result := (not Upgrade) and (not WizardSilent);
+end;
 
 procedure CloseRunningApp;
 var
@@ -81,6 +95,9 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+  { a previous install leaves its uninstall key behind (per-user install → HKCU) }
+  Upgrade := RegKeyExists(HKCU,
+    'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0F3C1E-8E1B-4C5A-9B7E-0A7D4E2F9C31}_is1');
   CloseRunningApp;
   Result := True;
 end;
@@ -100,6 +117,12 @@ begin
   CornerPage.Add(CustomMessage('TopRight'));
   CornerPage.Add(CustomMessage('TopLeft'));
   CornerPage.SelectedValueIndex := 0;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  { upgrades keep the corner and "Start with Windows" chosen in the tray menu }
+  Result := Upgrade and ((PageID = CornerPage.ID) or (PageID = wpSelectTasks));
 end;
 
 function GetCorner(Param: String): String;

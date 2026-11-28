@@ -52,3 +52,9 @@ def migrate_legacy(old_root):
                 shutil.move(old_path, new_path)
             except OSError:
                 pass
+
+
+def prepare_user_data(old_root=SOURCE_ROOT):
+    """Run once at startup: migrate legacy files first, then fill in the default config if still missing."""
+    migrate_legacy(old_root)
+    return ensure_user_config()

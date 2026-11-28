@@ -3,14 +3,19 @@ $ErrorActionPreference = "Continue"  # native tools log to stderr; we check $LAS
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $py = if ($env:PYTHON) { $env:PYTHON } elseif (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
 
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+          "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc -and $env:GITHUB_ACTIONS) {
+    Write-Error "Inno Setup (ISCC.exe) not found: a release must include the installer."
+    exit 1
+}
+
 & $py scripts/make_icon.py
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & $py -m PyInstaller --noconfirm oh-my-batteries.spec
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 $version = (& $py -c "import oh_my_batteries; print(oh_my_batteries.__version__)").Trim()
-$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-          "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {
     & $iscc "/DAppVersion=$version" installer\oh-my-batteries.iss
     if ($LASTEXITCODE) { exit $LASTEXITCODE }

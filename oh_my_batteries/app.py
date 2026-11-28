@@ -214,15 +214,13 @@ class App:
 
 
 def main():
-    paths.ensure_user_config()
+    paths.prepare_user_data()
     if "--test" in sys.argv or "--teste" in sys.argv:
         set_language(config.load()["language"])
         for cls in ALL:
             dev = cls()
             print(f"{dev.name}:", dev.read() if dev.mode == "poll" else t("test.listens"))
         return
-    paths.migrate_legacy(paths.SOURCE_ROOT)
-    paths.ensure_user_config()
     try:
         startup.apply_installer_corner()
     except Exception:
