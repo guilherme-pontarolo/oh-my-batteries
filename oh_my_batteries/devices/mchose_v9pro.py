@@ -13,25 +13,24 @@ Messages (first 4 bytes):
                   wireless link while charging, so this is ignored while the cable path is reporting)
   55 11 02     -> headset connected to the receiver (battery follows in the next message)
 Charging from a wall adapter (not the PC) can't be seen: the headset just looks "off" to the receiver.
-Every *new* message is appended to eventos_fone.log to help map anything not documented here.
+Every *new* message is appended to headset_events.log to help map anything not documented here.
 """
 import os
 import time
 
 import hid
 
-from ..config import ROOT
+from .. import paths
 from .base import Device, Reading
 
 SOURCES = {(0x291D, 0x385D): "receiver", (0x0D8C, 0x0343): "cable"}
 USAGE_PAGE = 0xFF90
 STATUS_CHARGING, STATUS_OFF = 0x03, 0x1A
-EVENT_LOG = os.path.join(ROOT, "eventos_fone.log")
 
 
 def _log(source, data):
     try:
-        with open(EVENT_LOG, "a", encoding="utf-8") as f:
+        with open(paths.event_log(), "a", encoding="utf-8") as f:
             f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {source:8} {data.hex(' ')}\n")
     except OSError:
         pass

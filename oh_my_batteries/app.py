@@ -8,7 +8,7 @@ import tkinter as tk
 
 import pystray
 
-from . import config, state, winutil
+from . import config, paths, state, winutil
 from .i18n import set_language, t
 from .alerts import AlertState, effective_levels
 from .devices import ALL
@@ -17,7 +17,7 @@ from .render import tray_icon
 from .state import Tracker, fmt_minutes
 
 STARTUP_VBS = os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup\BateriaWidget.vbs")
-LAUNCHER = os.path.join(config.ROOT, "iniciar.pyw")
+LAUNCHER = os.path.join(paths.SOURCE_ROOT, "run.pyw")
 
 
 def _when(ts):
@@ -125,7 +125,7 @@ class App:
             pystray.MenuItem(t("menu.corner"), pystray.Menu(*corner_items)),
             pystray.MenuItem(t("menu.test"), lambda: self.popup.summary(t("popup.test"))),
             pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
-            pystray.MenuItem(t("menu.settings"), lambda: winutil.open_text_file(config.CONFIG_FILE)),
+            pystray.MenuItem(t("menu.settings"), lambda: winutil.open_text_file(paths.config_file())),
             pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: os.path.exists(STARTUP_VBS)),
             pystray.MenuItem(t("menu.quit"), self.quit),
         )
@@ -217,16 +217,19 @@ class App:
         state.save()
         if self.restart:
             pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-            subprocess.Popen([pyw if os.path.exists(pyw) else sys.executable, LAUNCHER], cwd=config.ROOT)
+            subprocess.Popen([pyw if os.path.exists(pyw) else sys.executable, LAUNCHER], cwd=paths.SOURCE_ROOT)
         # sai na hora: threads internas do pystray às vezes seguram o processo aberto
         os._exit(0)
 
 
 def main():
+    paths.ensure_user_config()
     if "--test" in sys.argv or "--teste" in sys.argv:
         set_language(config.load()["language"])
         for cls in ALL:
             dev = cls()
             print(f"{dev.name}:", dev.read() if dev.mode == "poll" else t("test.listens"))
         return
+    paths.migrate_legacy(paths.SOURCE_ROOT)
+    paths.ensure_user_config()
     App().run()

@@ -1,5 +1,5 @@
-# battery-widget settings. Changes apply automatically a moment after you save this file.
-# Configurações do bateria-widget. As mudanças valem sozinhas logo depois de salvar o arquivo.
+# Oh My Batteries settings. Changes apply automatically a moment after you save this file.
+# Configurações do Oh My Batteries. As mudanças valem sozinhas logo depois de salvar o arquivo.
 
 # Interface language: "auto" (follows Windows), "en" or "pt".
 language = "auto"
@@ -35,7 +35,7 @@ level = 15
 level = 5
 critical = true
 
-# Turn each device on/off (the name is the "id" defined in bateria_widget/devices/).
+# Turn each device on/off (the name is the "id" defined in oh_my_batteries/devices/).
 [devices]
 redragon_m711 = true
 mchose_v9pro = true

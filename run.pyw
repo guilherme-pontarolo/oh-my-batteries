@@ -4,6 +4,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from bateria_widget.app import main  # noqa: E402
+from oh_my_batteries.app import main  # noqa: E402
 
 main()

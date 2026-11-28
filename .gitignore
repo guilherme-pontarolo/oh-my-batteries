@@ -4,3 +4,6 @@ estado.json
 *.pcapng
 eventos_fone.log
 *.tmp
+build/
+dist/
+installer/Output/

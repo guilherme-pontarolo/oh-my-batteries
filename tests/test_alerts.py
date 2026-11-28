@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from bateria_widget.alerts import AlertState, effective_levels  # noqa: E402
+from oh_my_batteries.alerts import AlertState, effective_levels  # noqa: E402
 
 CFG = [
     {"level": 50, "text": "metade"},

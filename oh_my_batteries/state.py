@@ -4,16 +4,14 @@ import os
 import threading
 import time
 
-from .config import ROOT
-
-STATE_FILE = os.path.join(ROOT, "estado.json")
+from . import paths
 _lock = threading.Lock()
 _LEGACY_KEYS = {"mouse": "redragon_m711", "fone": "mchose_v9pro"}  # versões antigas usavam esses nomes
 
 
 def _load():
     try:
-        with open(STATE_FILE, encoding="utf-8") as f:
+        with open(paths.state_file(), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         return {}
@@ -24,21 +22,26 @@ def _load():
     return data
 
 
-_STATE = _load()
+_STATE = None  # loaded on first use, after app.main() migrated legacy files
 
 
 def section(key):
+    global _STATE
     with _lock:
+        if _STATE is None:
+            _STATE = _load()
         return _STATE.setdefault(key, {})
 
 
 def save():
     with _lock:
+        if _STATE is None:
+            return
         try:
-            tmp = STATE_FILE + ".tmp"
+            tmp = paths.state_file() + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(_STATE, f, indent=1)
-            os.replace(tmp, STATE_FILE)
+            os.replace(tmp, paths.state_file())
         except OSError:
             pass
 

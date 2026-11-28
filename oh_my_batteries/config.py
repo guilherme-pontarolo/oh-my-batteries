@@ -3,8 +3,7 @@ import os
 import re
 import tomllib
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONFIG_FILE = os.path.join(ROOT, "config.toml")
+from . import paths
 
 CORNERS = ("bottom-right", "bottom-left", "top-right", "top-left")
 
@@ -29,7 +28,8 @@ DEFAULTS = {
 }
 
 
-def load(path=CONFIG_FILE):
+def load(path=None):
+    path = path or paths.config_file()
     cfg = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULTS.items()}
     try:
         with open(path, "rb") as f:
@@ -46,10 +46,11 @@ def load(path=CONFIG_FILE):
     return cfg
 
 
-def save_corner(corner, path=CONFIG_FILE):
+def save_corner(corner, path=None):
     """Rewrites only the `corner = ...` line, keeping the comments."""
     if corner not in CORNERS:
         raise ValueError(corner)
+    path = path or paths.config_file()
     try:
         with open(path, encoding="utf-8") as f:
             text = f.read()
@@ -61,15 +62,17 @@ def save_corner(corner, path=CONFIG_FILE):
             f.write(new)
 
 
-def mtime(path=CONFIG_FILE):
+def mtime(path=None):
+    path = path or paths.config_file()
     try:
         return os.stat(path).st_mtime_ns
     except OSError:
         return None
 
 
-def is_valid(path=CONFIG_FILE):
+def is_valid(path=None):
     """True if the file parses (used to ignore half-saved edits)."""
+    path = path or paths.config_file()
     try:
         with open(path, "rb") as f:
             tomllib.load(f)
