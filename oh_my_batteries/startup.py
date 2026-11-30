@@ -28,14 +28,18 @@ def _key(write=False):
     return winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_QUERY_VALUE)
 
 
-def is_enabled():
+def registered_command():
+    """Command line currently in the Run entry, or None when "Start with Windows" is off."""
     import winreg
     try:
         with _key() as k:
-            winreg.QueryValueEx(k, VALUE_NAME)
-        return True
+            return winreg.QueryValueEx(k, VALUE_NAME)[0]
     except OSError:
-        return False
+        return None
+
+
+def is_enabled():
+    return registered_command() is not None
 
 
 def enable():
@@ -61,8 +65,8 @@ def refresh():
         except OSError:
             pass
         enable()
-    elif is_enabled():
-        enable()
+    elif registered_command() not in (None, launch_command()):
+        enable()  # only when it changed: rewriting autostart entries on every launch looks like malware
 
 
 def apply_installer_corner():

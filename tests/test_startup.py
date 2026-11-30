@@ -21,6 +21,28 @@ class LaunchCommand(unittest.TestCase):
             self.assertEqual(startup.launch_command(), '"C:\\A B\\OhMyBatteries.exe"')
 
 
+class Refresh(unittest.TestCase):
+    """The Run entry is only rewritten when it points somewhere else (no registry access here)."""
+
+    def refresh(self, registered):
+        with mock.patch.object(startup.os.path, "exists", return_value=False), \
+             mock.patch.object(startup, "registered_command", return_value=registered, create=True), \
+             mock.patch.object(startup, "is_enabled", return_value=registered is not None), \
+             mock.patch.object(startup, "launch_command", return_value='"C:\\new.exe"'), \
+             mock.patch.object(startup, "enable") as enable:
+            startup.refresh()
+        return enable
+
+    def test_up_to_date_entry_is_not_rewritten(self):
+        self.refresh('"C:\\new.exe"').assert_not_called()
+
+    def test_outdated_entry_is_updated(self):
+        self.refresh('"C:\\old.exe"').assert_called_once_with()
+
+    def test_disabled_stays_disabled(self):
+        self.refresh(None).assert_not_called()
+
+
 @unittest.skipUnless(sys.platform == "win32", "registry is Windows-only")
 class Registry(unittest.TestCase):
     def setUp(self):
