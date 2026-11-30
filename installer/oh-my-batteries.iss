@@ -52,6 +52,11 @@ brazilianportuguese.DeleteData=Apagar também as configurações e o histórico 
 [Tasks]
 Name: "startup"; Description: "{cm:StartupTask}"
 
+[InstallDelete]
+; Upgrades: drop the previous version's libraries so files that are no longer shipped don't pile up.
+; Only the app's own folder; user data lives in %APPDATA%\oh-my-batteries.
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "..\dist\OhMyBatteries\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
