@@ -8,7 +8,7 @@ import tkinter as tk
 
 import pystray
 
-from . import config, paths, startup, state, winutil
+from . import config, paths, sound, startup, state, winutil
 from .i18n import set_language, t
 from .alerts import AlertState, effective_levels
 from .devices import ALL
@@ -121,7 +121,9 @@ class App:
         return pystray.Menu(
             pystray.MenuItem(t("menu.show"), lambda: self.popup.summary(), default=True),
             pystray.MenuItem(t("menu.corner"), pystray.Menu(*corner_items)),
-            pystray.MenuItem(t("menu.test"), lambda: self.popup.summary(t("popup.test"))),
+            pystray.MenuItem(t("menu.sound"), self._toggle_sound,
+                             checked=lambda _i: self.cfg["sound"]["enabled"]),
+            pystray.MenuItem(t("menu.test"), self._test_alert),
             pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
             pystray.MenuItem(t("menu.settings"), lambda: winutil.open_text_file(paths.config_file())),
             pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: startup.is_enabled()),
@@ -136,6 +138,17 @@ class App:
             self._refresh_menus()
             self.popup.summary(t("popup.corner"))
         return action
+
+    def _toggle_sound(self):
+        enabled = not self.cfg["sound"]["enabled"]
+        self.cfg["sound"]["enabled"] = enabled
+        config.save_sound_enabled(enabled)
+        self.cfg_mtime = config.mtime()  # our own change: don't restart because of it
+        self._refresh_menus()
+
+    def _test_alert(self):
+        self.popup.summary(t("popup.test"))
+        sound.play("low", self.cfg)
 
     def _refresh_menus(self):
         # o pystray só recalcula as marcações (✓/●) do menu quando pedimos

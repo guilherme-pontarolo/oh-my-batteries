@@ -9,6 +9,7 @@ EN = {
     # tray menu
     "menu.show": "Show batteries",
     "menu.corner": "Alert position",
+    "menu.sound": "Sounds",
     "menu.test": "Test alert",
     "menu.refresh": "Refresh now",
     "menu.settings": "Open settings",
@@ -55,6 +56,7 @@ EN = {
 PT = {
     "menu.show": "Mostrar baterias",
     "menu.corner": "Posição do aviso",
+    "menu.sound": "Sons",
     "menu.test": "Testar aviso",
     "menu.refresh": "Atualizar agora",
     "menu.settings": "Abrir configurações",

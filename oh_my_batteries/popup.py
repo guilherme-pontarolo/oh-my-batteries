@@ -8,7 +8,8 @@ import tkinter as tk
 
 from PIL import ImageTk
 
-from . import winutil
+from . import sound, winutil
+from .alerts import sound_kind
 from .render import KEY, render_card
 
 KEY_HEX = "#%02x%02x%02x" % KEY
@@ -68,6 +69,7 @@ class PopupManager:
                 message = "\n".join(f"{names[i]}: {a.text}" for i, a in alerts.items())
             critical = any(a.critical for a in alerts.values())
             self._show(items, message, self.cfg["popup"]["critical_duration" if critical else "duration"])
+            sound.play(sound_kind(alerts.values()), self.cfg)
         self.root.after(250, self._tick)
 
     def _position(self, w, h):
