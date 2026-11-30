@@ -10,6 +10,17 @@ class Alert:
     level: int
     text: str
     critical: bool = False
+    charged: bool = False  # "finished charging" alert
+
+
+def sound_kind(alerts):
+    """Which sound to play for alerts shown together: "critical" > "low" > "charged" (None if empty)."""
+    alerts = list(alerts)
+    if not alerts:
+        return None
+    if any(a.critical for a in alerts):
+        return "critical"
+    return "charged" if all(a.charged for a in alerts) else "low"
 
 
 def effective_levels(alert_cfg, step, default_text=lambda tier: ""):
@@ -45,7 +56,7 @@ class AlertState:
         if charging:
             if pct >= 100 and self.full_text and not self.store["cheio_avisado"]:
                 self.store["cheio_avisado"] = True
-                result = Alert(100, self.full_text)
+                result = Alert(100, self.full_text, charged=True)
         else:
             self.store["cheio_avisado"] = False
             crossed = [a for a in self.alerts if pct <= a.level and a.level not in fired]

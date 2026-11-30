@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from oh_my_batteries.alerts import AlertState, effective_levels  # noqa: E402
+from oh_my_batteries.alerts import Alert, AlertState, effective_levels, sound_kind  # noqa: E402
 
 CFG = [
     {"level": 50, "text": "metade"},
@@ -104,6 +104,20 @@ class FullCharge(unittest.TestCase):
     def test_full_disabled_with_empty_text(self):
         s = AlertState(effective_levels(CFG, 1), "", {})
         self.assertIsNone(s.check(100, True))
+
+
+class SoundKindTest(unittest.TestCase):
+    def test_full_alert_is_charged(self):
+        a = make().check(100, True)
+        self.assertTrue(a.charged)
+        self.assertFalse(a.critical)
+
+    def test_sound_kind_priority(self):
+        full = Alert(100, "", charged=True)
+        self.assertEqual(sound_kind([full, Alert(30, "")]), "low")
+        self.assertEqual(sound_kind([Alert(30, ""), Alert(5, "", critical=True)]), "critical")
+        self.assertEqual(sound_kind([full]), "charged")
+        self.assertIsNone(sound_kind([]))
 
 
 if __name__ == "__main__":
