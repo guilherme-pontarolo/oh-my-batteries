@@ -27,7 +27,7 @@ and alerts at key levels with a discreet iOS-style pop-up. Python 3.11+, depende
 | `oh-my-batteries.spec`, `scripts/` | PyInstaller build (`scripts/build.ps1`) and icon generation |
 | `installer/oh-my-batteries.iss` | Inno Setup installer (per-user, EN/PT, corner page) |
 | `.github/workflows/release.yml` | builds and publishes the installer on `v*` tags |
-| `docs/design/` | design decisions and their rationale |
+| `docs/decisions/` | decision records: what was chosen, what was rejected and why |
 
 User data — `config.toml`, `state.json`, `headset_events.log` — lives in `%APPDATA%\oh-my-batteries\`, never in the repo.
 
