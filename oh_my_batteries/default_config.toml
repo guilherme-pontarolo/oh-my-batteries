@@ -19,6 +19,14 @@ duration = 5                # seconds on screen
 critical_duration = 10      # seconds on screen for critical alerts
 hold_while_fullscreen = true  # during fullscreen games/videos, keep the alert and show it afterwards
 
+[sound]
+# Play a short sound when an alert pops up. Also in the tray menu (right-click the icon → Sounds).
+enabled = true
+# Your own .wav files instead of the built-in ones (full path, or relative to this folder). Empty = built-in.
+low = ""        # 50/30/15%
+critical = ""   # critical level
+charged = ""    # finished charging
+
 # Alert levels (%). Each one fires once per battery cycle.
 # Devices that only report in steps (e.g. the mouse, every 10%) round the level up: 15 → 20, 5 → 10.
 # Leave "text" out to use the translated default, or set your own.

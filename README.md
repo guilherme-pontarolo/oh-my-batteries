@@ -80,6 +80,10 @@ until you fix it.
 | `[popup] duration` | `5` | Seconds a normal alert stays on screen |
 | `[popup] critical_duration` | `10` | Seconds a critical alert (5%) stays on screen |
 | `[popup] hold_while_fullscreen` | `true` | Hold alerts during fullscreen games/videos and show them afterwards |
+| `[sound] enabled` | `true` | Play a short sound when an alert pops up (also in the tray menu) |
+| `[sound] low` | `""` | Your own `.wav` for the 50/30/15% alerts. Use single quotes for Windows paths: `'C:\Sounds\low.wav'` |
+| `[sound] critical` | `""` | Your own `.wav` for critical alerts |
+| `[sound] charged` | `""` | Your own `.wav` for the fully charged alert |
 | `[[alert]] level` | 50, 30, 15, 5 | Battery levels (%) that trigger an alert. Add or remove `[[alert]]` blocks freely |
 | `[[alert]] text` | translated | Optional custom message for that level |
 | `[[alert]] critical` | `true` on 5% | Critical alerts stay longer on screen |

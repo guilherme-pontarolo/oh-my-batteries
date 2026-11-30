@@ -81,6 +81,10 @@ tiver um erro de digitação, o app continua com as configurações anteriores a
 | `[popup] duration` | `5` | Segundos que um aviso normal fica na tela |
 | `[popup] critical_duration` | `10` | Segundos que um aviso crítico (5%) fica na tela |
 | `[popup] hold_while_fullscreen` | `true` | Segura os avisos durante jogos/vídeos em tela cheia e mostra depois |
+| `[sound] enabled` | `true` | Toca um som curto quando um aviso aparece (também no menu da bandeja) |
+| `[sound] low` | `""` | Seu próprio `.wav` para os avisos de 50/30/15%. Use aspas simples em caminhos do Windows: `'C:\Sons\low.wav'` |
+| `[sound] critical` | `""` | Seu próprio `.wav` para avisos críticos |
+| `[sound] charged` | `""` | Seu próprio `.wav` para o aviso de carga completa |
 | `[[alert]] level` | 50, 30, 15, 5 | Níveis de bateria (%) que disparam aviso. Adicione ou remova blocos `[[alert]]` à vontade |
 | `[[alert]] text` | traduzido | Mensagem própria para aquele nível (opcional) |
 | `[[alert]] critical` | `true` no 5% | Avisos críticos ficam mais tempo na tela |

@@ -1,4 +1,4 @@
-"""Reads config.toml (merged over defaults) and saves the chosen screen corner."""
+"""Reads config.toml (merged over defaults) and saves the options changed from the tray menu."""
 import os
 import re
 import tomllib
@@ -18,6 +18,7 @@ DEFAULTS = {
         "critical_duration": 10,
         "hold_while_fullscreen": True,
     },
+    "sound": {"enabled": True, "low": "", "critical": "", "charged": ""},
     "alert": [
         {"level": 50},
         {"level": 30},
@@ -60,6 +61,34 @@ def save_corner(corner, path=None):
     if n:
         with open(path, "w", encoding="utf-8") as f:
             f.write(new)
+
+
+def save_sound_enabled(enabled, path=None):
+    """Rewrites only `enabled` inside [sound] (adding what's missing), keeping the comments."""
+    path = path or paths.config_file()
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return
+    value = "true" if enabled else "false"
+    header = re.search(r"(?m)^[ \t]*\[sound\][ \t]*(?:#.*)?$", text)
+    if header is None:
+        new = f"{text.rstrip()}\n\n[sound]\nenabled = {value}\n"
+    else:
+        following = re.compile(r"(?m)^[ \t]*\[").search(text, header.end())
+        end = following.start() if following else len(text)
+        body, n = re.subn(r'(?m)^([ \t]*enabled[ \t]*=[ \t]*)(?:"[^"\n]*"|[^\s#]+)', rf"\g<1>{value}",
+                          text[header.end():end], count=1)
+        if not n:
+            body = f"\nenabled = {value}{body}"
+        new = text[:header.end()] + body + text[end:]
+    try:
+        tomllib.loads(new)
+    except tomllib.TOMLDecodeError:
+        return  # unusual layout: better not to save than to break the user's file
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(new)
 
 
 def mtime(path=None):
