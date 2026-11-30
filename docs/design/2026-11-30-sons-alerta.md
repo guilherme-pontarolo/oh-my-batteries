@@ -14,9 +14,11 @@ Duas coisas: dar **personalidade** ao app e fazer o alerta ser **notado** quando
 ## Decisões
 - Três sons originais sintetizados por `scripts/make_sounds.py` (só biblioteca padrão), versionados em
   `oh_my_batteries/sounds/` e incluídos no build pelo `.spec`:
-  - `low.wav` — "plim" de duas notas (~0,4 s), níveis comuns;
-  - `critical.wav` — três notas descendentes, duas vezes (~1,2 s), nível crítico;
-  - `charged.wav` — notas subindo (~0,5 s), carregou.
+  - `low.wav` — "plim" de duas notas (~0,85 s), níveis comuns;
+  - `critical.wav` — três notas descendentes, duas vezes (~1,5 s), nível crítico;
+  - `charged.wav` — notas subindo (~1 s), carregou.
+  Timbre suave (tipo marimba/vidro): ataque macio, registro médio, leve eco e volume baixo (pico de -12 a -16 dBFS);
+  a primeira versão, mais aguda e alta, soou estridente.
 - Toca **quando o pop-up de alerta aparece** — se o alerta foi guardado durante tela cheia, o som espera junto.
   O resumo sob demanda não toca. Vários alertas juntos: toca o mais importante (crítico > baixo > carregou).
 - `winsound.PlaySound(arquivo, SND_FILENAME | SND_ASYNC | SND_NODEFAULT)` em `sound.py`; qualquer erro é ignorado.

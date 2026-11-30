@@ -1,3 +1,4 @@
+import math
 import os
 import struct
 import sys
@@ -29,8 +30,9 @@ class Bundled(unittest.TestCase):
                 self.assertTrue(0.2 <= w.getnframes() / w.getframerate() <= 1.5)
                 data = w.readframes(w.getnframes())
                 samples = struct.unpack(f"<{w.getnframes()}h", data)
-                self.assertLessEqual(max(map(abs, samples)), int(32767 * 10 ** (-3 / 20)))  # -3 dBFS
-                self.assertGreater(max(map(abs, samples)), 16000)  # loud enough to be noticed
+                peak_db = 20 * math.log10(max(map(abs, samples)) / 32767)
+                self.assertTrue(-20 <= peak_db <= -11, peak_db)  # gentle, but still audible
+                self.assertLess(abs(samples[0]), 50)  # soft start
                 self.assertLess(abs(samples[-1]), 50)  # ends in silence (no click)
 
 
