@@ -51,11 +51,14 @@ Saving `config.toml` restarts the app automatically (invalid files are ignored u
    If the official software is an Electron app, the JavaScript under `resources/app` may reveal the protocol.
 2. **Create `oh_my_batteries/devices/<vendor>_<model>.py`** with a `Device` subclass (`devices/base.py`):
    - `id` (stable: it's the key in `config.toml` and `state.json`), `name`, `glyph`, `step` (resolution in %),
+   - `usb_ids`: every `(vendor id, product id)` it can show up as (receiver, cable...),
+   - import hidapi as `from ._hid import hid` (on Linux that is the `hidraw` backend, never libusb),
    - `mode = "poll"` + `read()` returning `Reading(pct, charging)` or `None`, **or**
    - `mode = "listen"` + `listen(on_reading, on_offline, stop)` that blocks while listening.
    Document the protocol in the module docstring (VID:PID, interface, usage page, bytes) — see the existing two.
 3. **Register** the class in `ALL` in `devices/__init__.py` and add `<id> = true` under `[devices]` in
-   `oh_my_batteries/default_config.toml`.
+   `oh_my_batteries/default_config.toml`. Add one line per `usb_ids` entry to
+   `packaging/linux/99-oh-my-batteries.rules` (a test fails otherwise).
 4. If it needs another drawing, add a function to `render.GLYPHS` (signature `(draw, cx, cy, size, color, width)`).
 5. Update the device tables in `README.md` and `README.pt-BR.md`.
 

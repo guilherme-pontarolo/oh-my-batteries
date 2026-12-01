@@ -1,0 +1,28 @@
+# Used to install on Linux (pipx, see scripts/install-linux.sh). The Windows build uses PyInstaller instead.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oh-my-batteries"
+description = "Battery alerts for wireless peripherals, read directly over USB HID"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["hidapi>=0.14", "pystray>=0.19", "pillow>=10"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/guilherme-pontarolo/oh-my-batteries"
+
+[project.gui-scripts]
+oh-my-batteries = "oh_my_batteries.app:main"
+
+[tool.setuptools]
+packages = ["oh_my_batteries", "oh_my_batteries.devices", "oh_my_batteries.system"]
+
+[tool.setuptools.package-data]
+oh_my_batteries = ["default_config.toml", "sounds/*.wav"]
+
+[tool.setuptools.dynamic]
+version = { attr = "oh_my_batteries.__version__" }

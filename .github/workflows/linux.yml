@@ -1,0 +1,48 @@
+# Linux: the test suite, and the install script on a clean Ubuntu (run twice: it must also work as an upgrade).
+name: Linux
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          python -m pip install -r requirements.txt
+
+      - name: Tests
+        # pystray's X11 backend needs a display to import
+        run: xvfb-run -a python -m unittest discover tests -v
+
+  install-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Lint the script
+        run: shellcheck scripts/install-linux.sh
+
+      - name: Install
+        run: sh scripts/install-linux.sh
+
+      - name: Install again (upgrade path)
+        run: sh scripts/install-linux.sh
+
+      - name: Smoke test
+        run: |
+          sudo apt-get install -y xvfb
+          test -f /etc/udev/rules.d/99-oh-my-batteries.rules
+          xvfb-run -a ~/.local/bin/oh-my-batteries --test
+          test -f ~/.config/oh-my-batteries/config.toml
