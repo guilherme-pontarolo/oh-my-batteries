@@ -43,6 +43,76 @@ class Refresh(unittest.TestCase):
         self.refresh(None).assert_not_called()
 
 
+class LinuxAutostart(unittest.TestCase):
+    """XDG autostart entry (~/.config/autostart/oh-my-batteries.desktop); runs on any OS with the backend forced."""
+
+    def setUp(self):
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        for patcher in (mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self._tmp.name}),
+                        mock.patch.object(startup.system, "BACKEND", "linux")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.entry = os.path.join(self._tmp.name, "autostart", "oh-my-batteries.desktop")
+
+    def test_linux_is_enabled_false_without_file(self):
+        self.assertFalse(startup.is_enabled())
+        self.assertIsNone(startup.registered_command())
+
+    def test_linux_enable_writes_desktop_file(self):
+        startup.enable()
+        with open(self.entry, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("[Desktop Entry]", text)
+        self.assertIn("Type=Application", text)
+        self.assertIn(f"Exec={startup.launch_command()}\n", text)
+        self.assertTrue(startup.is_enabled())
+        self.assertEqual(startup.registered_command(), startup.launch_command())
+
+    def test_linux_disable_removes_it(self):
+        startup.enable()
+        startup.disable()
+        self.assertFalse(os.path.exists(self.entry))
+        startup.disable()  # already off: no error
+
+    def test_linux_refresh_only_rewrites_when_exec_changed(self):
+        startup.enable()
+        with mock.patch.object(startup, "enable") as enable:
+            startup.refresh()
+        enable.assert_not_called()
+        with mock.patch.object(startup, "launch_command", return_value='"/new/python" -m oh_my_batteries'):
+            startup.refresh()
+            self.assertEqual(startup.registered_command(), '"/new/python" -m oh_my_batteries')
+
+    def test_apply_installer_corner_none_on_linux(self):
+        self.assertIsNone(startup.apply_installer_corner())
+
+    def test_linux_menu_label_says_login(self):
+        self.assertEqual(startup.menu_key(), "menu.startup.linux")
+
+    def test_linux_launch_from_installed_package_uses_dash_m(self):
+        with mock.patch.object(startup.sys, "frozen", False, create=True), \
+             mock.patch.object(startup.os.path, "exists", return_value=False):
+            self.assertEqual(startup.launch_args(), [startup.sys.executable, "-m", "oh_my_batteries"])
+
+    def test_launch_command_quotes_every_arg(self):
+        with mock.patch.object(startup, "launch_args", return_value=["/a b/python", "-m", "oh_my_batteries"]):
+            self.assertEqual(startup.launch_command(), '"/a b/python" "-m" "oh_my_batteries"')
+
+
+class MenuLabel(unittest.TestCase):
+    def test_both_startup_labels_are_translated(self):
+        from oh_my_batteries import i18n
+        for key in ("menu.startup", "menu.startup.linux"):
+            self.assertIn(key, i18n.EN)
+            self.assertIn(key, i18n.PT)
+
+    def test_windows_menu_label_unchanged(self):
+        with mock.patch.object(startup.system, "BACKEND", "windows"):
+            self.assertEqual(startup.menu_key(), "menu.startup")
+
+
 @unittest.skipUnless(sys.platform == "win32", "registry is Windows-only")
 class Registry(unittest.TestCase):
     def setUp(self):

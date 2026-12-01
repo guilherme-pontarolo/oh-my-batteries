@@ -126,7 +126,7 @@ class App:
             pystray.MenuItem(t("menu.test"), self._test_alert),
             pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
             pystray.MenuItem(t("menu.settings"), lambda: system.open_text_file(paths.config_file())),
-            pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: startup.is_enabled()),
+            pystray.MenuItem(t(startup.menu_key()), self._toggle_startup, checked=lambda _i: startup.is_enabled()),
             pystray.MenuItem(t("menu.quit"), self.quit),
         )
 
@@ -221,7 +221,7 @@ class App:
             rt.icon.stop()
         state.save()
         if self.restart:
-            subprocess.Popen(startup.launch_command(), cwd=paths.user_dir())
+            subprocess.Popen(startup.launch_args(), cwd=paths.user_dir())
         # sai na hora: threads internas do pystray às vezes seguram o processo aberto
         os._exit(0)
 
