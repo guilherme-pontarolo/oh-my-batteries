@@ -1,12 +1,7 @@
 """Alert sounds: picks the .wav for each kind and plays it without blocking. Sound must never break the app."""
 import os
 
-from . import paths
-
-try:
-    import winsound
-except ImportError:  # not on Windows (tests)
-    winsound = None
+from . import paths, system
 
 
 def resolve(kind, cfg):
@@ -27,11 +22,11 @@ def resolve(kind, cfg):
 
 
 def play(kind, cfg):
-    if kind is None or winsound is None:
+    if kind is None:
         return
     try:
         path = resolve(kind, cfg)
         if path:
-            winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            system.play_wav(path)
     except Exception:
         pass

@@ -1,6 +1,21 @@
 """Linux (X11) backend. Same functions as windows.py."""
 import os
+import shutil
+import subprocess
 import time
+
+# first one found plays the alert; all ship with PulseAudio / PipeWire / ALSA respectively
+_PLAYERS = (("paplay",), ("pw-play",), ("aplay", "-q"))
+
+
+def play_wav(path):
+    """Plays a .wav without waiting. Does nothing when no player is installed."""
+    for name, *flags in _PLAYERS:
+        exe = shutil.which(name)
+        if exe:
+            subprocess.Popen([exe, *flags, path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            return
 
 
 def user_config_root():
