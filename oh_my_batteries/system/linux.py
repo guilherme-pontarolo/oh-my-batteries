@@ -6,6 +6,15 @@ def user_config_root():
     return os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
 
 
+def ui_language():
+    """Locale from the environment (LC_ALL, LC_MESSAGES, LANG, as glibc does): "pt" for any pt_*, else "en"."""
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(var, "")
+        if value and value not in ("C", "POSIX") and not value.startswith("C."):
+            return "pt" if value.lower().startswith("pt") else "en"
+    return "en"
+
+
 def enable_dpi_awareness():
     pass
 

@@ -3,7 +3,7 @@
 Use t("key", **kwargs). Unknown keys fall back to English, then to the key itself (so device modules may pass
 plain text where no translation exists).
 """
-import ctypes
+from . import system
 
 EN = {
     # tray menu
@@ -100,12 +100,8 @@ _lang = "en"
 
 
 def detect():
-    """Windows UI language → one of STRINGS (Portuguese for any pt-* locale, English otherwise)."""
-    try:
-        primary = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF
-    except Exception:
-        return "en"
-    return {0x16: "pt"}.get(primary, "en")
+    """System UI language → one of STRINGS (Portuguese for any pt-* locale, English otherwise)."""
+    return system.ui_language()
 
 
 def set_language(code="auto"):

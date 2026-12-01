@@ -5,7 +5,8 @@ import subprocess
 from ctypes import wintypes
 
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
-           "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root"]
+           "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
+           "ui_language"]
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -18,6 +19,15 @@ class _MONITORINFO(ctypes.Structure):
 
 def user_config_root():
     return os.environ.get("APPDATA") or os.path.expanduser("~/.config")
+
+
+def ui_language():
+    """Windows UI language: "pt" for any Portuguese locale, else "en"."""
+    try:
+        primary = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF
+    except Exception:
+        return "en"
+    return {0x16: "pt"}.get(primary, "en")
 
 
 def enable_dpi_awareness():
