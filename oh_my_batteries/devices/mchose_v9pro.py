@@ -52,6 +52,7 @@ class MchoseV9Pro(Device):
     glyph = "headset"
     step = 1
     mode = "listen"
+    usb_ids = tuple(SOURCES)
 
     def listen(self, on_reading, on_offline, stop):
         open_ = {}        # path -> (source, hid.device)

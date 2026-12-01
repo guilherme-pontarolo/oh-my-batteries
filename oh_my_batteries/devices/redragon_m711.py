@@ -30,6 +30,7 @@ class RedragonM711(Device):
     glyph = "mouse"
     step = 10
     mode = "poll"
+    usb_ids = tuple((VID, pid) for pid in PIDS)
 
     def read(self):
         devs = hid.enumerate(VID)
