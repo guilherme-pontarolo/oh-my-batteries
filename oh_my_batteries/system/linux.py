@@ -8,6 +8,24 @@ import time
 _PLAYERS = (("paplay",), ("pw-play",), ("aplay", "-q"))
 
 
+_DEJAVU_DIRS = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF")  # Debian/Ubuntu, Arch/Fedora
+
+
+def system_font_paths(bold):
+    """Font files to try for the pop-up card: fontconfig's pick for sans, then DejaVu Sans."""
+    found = []
+    if shutil.which("fc-match"):
+        try:
+            done = subprocess.run(["fc-match", "-f", "%{file}", "sans:bold" if bold else "sans"],
+                                  capture_output=True, text=True, timeout=5)
+            if done.stdout.strip():
+                found.append(done.stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            pass
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    return found + [f"{d}/{name}" for d in _DEJAVU_DIRS]
+
+
 def play_wav(path):
     """Plays a .wav without waiting. Does nothing when no player is installed."""
     for name, *flags in _PLAYERS:

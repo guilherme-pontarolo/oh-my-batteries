@@ -7,7 +7,7 @@ from ctypes import wintypes
 
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
            "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
-           "ui_language", "play_wav"]
+           "ui_language", "play_wav", "system_font_paths"]
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -20,6 +20,13 @@ class _MONITORINFO(ctypes.Structure):
 
 def user_config_root():
     return os.environ.get("APPDATA") or os.path.expanduser("~/.config")
+
+
+def system_font_paths(bold):
+    """Segoe UI (semibold for numbers), then Arial."""
+    names = ("segoeuisb.ttf", "segoeuib.ttf", "arialbd.ttf") if bold else ("segoeui.ttf", "arial.ttf")
+    fonts = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    return [os.path.join(fonts, name) for name in names]
 
 
 def play_wav(path):

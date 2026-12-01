@@ -3,9 +3,10 @@
 Para um aparelho novo com outro formato, adicione uma função de desenho em GLYPHS.
 """
 import math
-import os
 
 from PIL import Image, ImageDraw, ImageFont
+
+from . import system
 
 GREEN, YELLOW, RED = (52, 199, 89, 255), (255, 204, 0, 255), (255, 69, 58, 255)
 TRACK, WHITE, GREY = (64, 64, 68, 255), (255, 255, 255, 255), (142, 142, 147, 255)
@@ -14,10 +15,9 @@ KEY = (1, 1, 1)  # cor que vira transparente na janela do pop-up
 
 
 def _font(size, bold=False):
-    names = ("segoeuisb.ttf", "segoeuib.ttf", "arialbd.ttf") if bold else ("segoeui.ttf", "arial.ttf")
-    for name in names:
+    for path in system.system_font_paths(bold):
         try:
-            return ImageFont.truetype(os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", name), size)
+            return ImageFont.truetype(path, size)
         except OSError:
             continue
     return ImageFont.load_default()
