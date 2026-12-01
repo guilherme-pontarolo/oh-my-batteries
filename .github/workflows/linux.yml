@@ -44,5 +44,8 @@ jobs:
         run: |
           sudo apt-get install -y xvfb
           test -f /etc/udev/rules.d/99-oh-my-batteries.rules
-          xvfb-run -a ~/.local/bin/oh-my-batteries --test
+          # pipx's bin dir: ~/.local/bin normally, /opt/pipx_bin on GitHub runners (PIPX_BIN_DIR)
+          export PATH="$HOME/.local/bin:$PATH"
+          command -v oh-my-batteries
+          xvfb-run -a oh-my-batteries --test
           test -f ~/.config/oh-my-batteries/config.toml
