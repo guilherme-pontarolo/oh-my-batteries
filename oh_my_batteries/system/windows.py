@@ -7,7 +7,7 @@ from ctypes import wintypes
 
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
            "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
-           "ui_language", "play_wav", "system_font_paths"]
+           "ui_language", "play_wav", "system_font_paths", "set_screen_size", "set_color_key", "shape_to"]
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -80,6 +80,19 @@ def work_area():
     r = wintypes.RECT()
     user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
     return r.left, r.top, r.right, r.bottom
+
+
+def set_screen_size(width, height):
+    """Only needed on Linux (fallback work area)."""
+
+
+def set_color_key(window, color):
+    """Pixels of this colour become transparent (the card's rounded corners)."""
+    window.wm_attributes("-transparentcolor", color)
+
+
+def shape_to(window, image, key):
+    """Only needed on Linux: the colour key already cuts the corners here."""
 
 
 def _hwnd(window):

@@ -10,6 +10,72 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from oh_my_batteries.system import linux  # noqa: E402
 
 
+def fake_x(outputs):
+    """Patches linux._run: maps the command (tuple) to its stdout; anything else fails (returns None)."""
+    return mock.patch.object(linux, "_run", side_effect=lambda args: outputs.get(tuple(args)))
+
+
+ACTIVE = ("xprop", "-root", "_NET_ACTIVE_WINDOW")
+STATE = ("xprop", "-id", "0x3a00007", "_NET_WM_STATE")
+WORKAREA = ("xprop", "-root", "_NET_WORKAREA")
+MONITORS = ("xrandr", "--listmonitors")
+
+
+class Fullscreen(unittest.TestCase):
+    def test_fullscreen_true_when_active_window_state_has_fullscreen(self):
+        with fake_x({ACTIVE: "_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3a00007\n",
+                     STATE: "_NET_WM_STATE(ATOM) = _NET_WM_STATE_FULLSCREEN, _NET_WM_STATE_FOCUSED\n"}):
+            self.assertTrue(linux.is_fullscreen())
+
+    def test_fullscreen_false_when_not_fullscreen(self):
+        with fake_x({ACTIVE: "_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3a00007\n",
+                     STATE: "_NET_WM_STATE(ATOM) = _NET_WM_STATE_MAXIMIZED_VERT, _NET_WM_STATE_MAXIMIZED_HORZ\n"}):
+            self.assertFalse(linux.is_fullscreen())
+
+    def test_fullscreen_false_when_xprop_missing(self):
+        with fake_x({}):
+            self.assertFalse(linux.is_fullscreen())
+
+    def test_fullscreen_false_when_active_window_is_zero(self):
+        # Wayland-native app focused (XWayland sees no active window)
+        with fake_x({ACTIVE: "_NET_ACTIVE_WINDOW(WINDOW): window id # 0x0\n"}):
+            self.assertFalse(linux.is_fullscreen())
+
+    def test_run_returns_none_for_missing_program(self):
+        self.assertIsNone(linux._run(["oh-my-batteries-no-such-program"]))
+
+
+class WorkArea(unittest.TestCase):
+    def setUp(self):
+        linux.set_screen_size(1920, 1080)
+
+    def test_work_area_parses_xprop(self):
+        with fake_x({WORKAREA: "_NET_WORKAREA(CARDINAL) = 70, 27, 1850, 1053, 70, 27, 1850, 1053\n"}):
+            self.assertEqual(linux.work_area(), (70, 27, 1920, 1080))
+
+    def test_work_area_clipped_to_primary_monitor(self):
+        # two monitors side by side: the union work area spans both; the pop-up stays on the primary one
+        with fake_x({WORKAREA: "_NET_WORKAREA(CARDINAL) = 0, 32, 3840, 1048\n",
+                     MONITORS: "Monitors: 2\n 0: +HDMI-1 1920/527x1080/296+0+0  HDMI-1\n"
+                               " 1: +*DP-1 1920/527x1080/296+1920+0  DP-1\n"}):
+            self.assertEqual(linux.work_area(), (1920, 32, 3840, 1080))
+
+    def test_work_area_falls_back_to_screen_size(self):
+        with fake_x({}):
+            self.assertEqual(linux.work_area(), (0, 0, 1920, 1080))
+
+
+class ShapeMask(unittest.TestCase):
+    def test_mask_bits_are_lsb_first_with_padded_rows(self):
+        from PIL import Image
+        key = (1, 1, 1)
+        img = Image.new("RGB", (10, 2), key)
+        img.putpixel((0, 0), (28, 28, 30))   # row 0: bit 0 of byte 0
+        img.putpixel((9, 0), (28, 28, 30))   # row 0: bit 1 of byte 1
+        img.putpixel((8, 1), (255, 0, 0))    # row 1: bit 0 of byte 1
+        self.assertEqual(linux._shape_mask(img, key), bytes([0b01, 0b10, 0b00, 0b01]))
+
+
 class OpenTextFile(unittest.TestCase):
     def test_open_text_file_uses_xdg_open(self):
         with mock.patch.object(linux.shutil, "which", return_value="/usr/bin/xdg-open"), \

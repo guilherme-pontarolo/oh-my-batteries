@@ -1,5 +1,7 @@
 """Linux (X11) backend. Same functions as windows.py."""
+import ctypes
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -53,20 +55,134 @@ def enable_dpi_awareness():
     pass
 
 
+# ------------------------------------------------------------------ X11 window helpers
+# Queries go through the desktop's own xprop / xrandr (no Python dependency). On Wayland-only apps or without
+# those tools they fail quietly: no fullscreen hold, work area = whole screen.
+_screen = (1920, 1080)
+_MONITOR = re.compile(r"(\d+)/\d+x(\d+)/\d+\+(\d+)\+(\d+)")
+
+
+def _run(args):
+    """stdout of a short X query, or None if the program is missing or fails."""
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, timeout=1)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def set_screen_size(width, height):
+    """Fallback work area when the window manager doesn't publish one (the pop-up passes Tk's screen size)."""
+    global _screen
+    _screen = (width, height)
+
+
 def is_fullscreen():
-    raise NotImplementedError
+    """True if the focused window is fullscreen (_NET_WM_STATE_FULLSCREEN)."""
+    active = re.search(r"#\s*(0x[0-9a-fA-F]+)", _run(["xprop", "-root", "_NET_ACTIVE_WINDOW"]) or "")
+    if not active or int(active.group(1), 16) == 0:
+        return False
+    return "_NET_WM_STATE_FULLSCREEN" in (_run(["xprop", "-id", active.group(1), "_NET_WM_STATE"]) or "")
+
+
+def _primary_monitor():
+    """(left, top, right, bottom) of the primary monitor (the first one if none is marked), or None."""
+    lines = (_run(["xrandr", "--listmonitors"]) or "").splitlines()[1:]
+    for line in sorted(lines, key=lambda s: "*" not in s):
+        m = _MONITOR.search(line)
+        if m:
+            w, h, x, y = map(int, m.groups())
+            return x, y, x + w, y + h
+    return None
 
 
 def work_area():
-    raise NotImplementedError
+    """Usable area (without panels/docks) of the primary monitor: (left, top, right, bottom)."""
+    area = (0, 0) + _screen
+    out = _run(["xprop", "-root", "_NET_WORKAREA"]) or ""
+    nums = re.findall(r"\d+", out.split("=", 1)[1]) if "=" in out else []
+    if len(nums) >= 4:
+        x, y, w, h = map(int, nums[:4])
+        area = (x, y, x + w, y + h)
+    mon = _primary_monitor()
+    if mon:
+        clipped = (max(area[0], mon[0]), max(area[1], mon[1]), min(area[2], mon[2]), min(area[3], mon[3]))
+        if clipped[0] < clipped[2] and clipped[1] < clipped[3]:
+            area = clipped
+    return area
+
+
+def set_color_key(window, color):
+    """Windows makes one colour transparent; X11 can't, so shape_to() cuts the corners instead."""
 
 
 def make_no_activate(window):
-    raise NotImplementedError
+    """The pop-up is override-redirect (the window manager never focuses it); the type helps compositors."""
+    try:
+        window.wm_attributes("-type", "notification")
+    except Exception:
+        pass
 
 
 def move_topmost(window, x, y):
-    raise NotImplementedError
+    window.lift()
+
+
+def _shape_mask(image, key):
+    """1-bit XBM data (rows padded to bytes, least significant bit first): 1 where the pixel isn't the key."""
+    image = image.convert("RGB")
+    w, h = image.size
+    px = image.load()
+    row_bytes = (w + 7) // 8
+    data = bytearray(row_bytes * h)
+    for y in range(h):
+        base = y * row_bytes
+        for x in range(w):
+            if px[x, y] != key:
+                data[base + x // 8] |= 1 << (x % 8)
+    return bytes(data)
+
+
+_x11 = None
+
+
+def _xlib():
+    """(libX11, libXext, display) for the SHAPE extension, or False if unavailable."""
+    global _x11
+    if _x11 is None:
+        try:
+            x11, xext = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXext.so.6")
+            x11.XOpenDisplay.restype = ctypes.c_void_p
+            x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+            x11.XCreateBitmapFromData.restype = ctypes.c_ulong
+            x11.XCreateBitmapFromData.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_char_p,
+                                                  ctypes.c_uint, ctypes.c_uint]
+            x11.XFreePixmap.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+            x11.XFlush.argtypes = [ctypes.c_void_p]
+            xext.XShapeCombineMask.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
+                                               ctypes.c_int, ctypes.c_ulong, ctypes.c_int]
+            display = x11.XOpenDisplay(None)
+            _x11 = (x11, xext, display) if display else False
+        except (OSError, AttributeError):
+            _x11 = False
+    return _x11
+
+
+def shape_to(window, image, key):
+    """Cuts the window to the card's shape (rounded corners) with the X SHAPE extension. Best effort."""
+    lib = _xlib()
+    if not lib:
+        return
+    x11, xext, display = lib
+    try:
+        wid = int(window.wm_frame(), 16)
+        w, h = image.size
+        pixmap = x11.XCreateBitmapFromData(display, wid, _shape_mask(image, key), w, h)
+        xext.XShapeCombineMask(display, wid, 0, 0, 0, pixmap, 0)  # ShapeBounding, ShapeSet
+        x11.XFreePixmap(display, pixmap)
+        x11.XFlush(display)
+    except Exception:
+        pass
 
 
 def open_text_file(path):
