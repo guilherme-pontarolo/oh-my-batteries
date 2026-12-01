@@ -185,6 +185,28 @@ def shape_to(window, image, key):
         pass
 
 
+_GLIB_TRAY_BACKENDS = ("pystray._appindicator", "pystray._gtk")
+
+
+def start_tray(icons, root):
+    """Shows the tray icons. pystray's AppIndicator/GTK backends only queue work on the GLib main context and
+    expect the caller to run it: it is pumped from the Tk loop, so GTK and Tk share the main thread.
+    Visibility is left to pystray's default setup, which shows each icon once its backend is ready."""
+    for icon in icons:
+        icon.run_detached()
+    if not any(type(icon).__module__ in _GLIB_TRAY_BACKENDS for icon in icons):
+        return  # xorg backend runs its own thread
+    from gi.repository import GLib
+    context = GLib.MainContext.default()
+
+    def pump():
+        while context.iteration(False):
+            pass
+        root.after(50, pump)
+
+    pump()
+
+
 def open_text_file(path):
     """Opens with the desktop's default app for the file. Does nothing without xdg-open."""
     exe = shutil.which("xdg-open")

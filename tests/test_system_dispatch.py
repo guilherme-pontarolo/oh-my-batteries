@@ -22,7 +22,7 @@ class Backend(unittest.TestCase):
     def test_backend_exports_the_interface(self):
         for name in ("enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
                      "open_text_file", "acquire_single_instance", "user_config_root", "ui_language", "play_wav",
-                     "system_font_paths", "set_screen_size", "set_color_key", "shape_to"):
+                     "system_font_paths", "set_screen_size", "set_color_key", "shape_to", "start_tray"):
             self.assertTrue(callable(getattr(system, name)), name)
 
 

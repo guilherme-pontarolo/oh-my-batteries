@@ -182,8 +182,8 @@ class App:
         menu = self._menu()
         for rt in self.runtimes:
             rt.icon.menu = menu
-            rt.icon.run_detached()
-            rt.icon.visible = True
+        system.start_tray([rt.icon for rt in self.runtimes], root)
+        for rt in self.runtimes:
             loop = rt.poll_loop if rt.dev.mode == "poll" else rt.listen_loop
             threading.Thread(target=loop, daemon=True, name=rt.dev.id).start()
 

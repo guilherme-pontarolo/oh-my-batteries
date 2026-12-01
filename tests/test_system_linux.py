@@ -76,6 +76,68 @@ class ShapeMask(unittest.TestCase):
         self.assertEqual(linux._shape_mask(img, key), bytes([0b01, 0b10, 0b00, 0b01]))
 
 
+class FakeIcon:
+    def __init__(self):
+        self.detached, self.visible = False, False
+
+    def run_detached(self):
+        self.detached = True
+
+
+def icon_from(module):
+    return type("Icon", (FakeIcon,), {"__module__": module})()
+
+
+class FakeRoot:
+    def __init__(self):
+        self.scheduled = []
+
+    def after(self, ms, fn):
+        self.scheduled.append((ms, fn))
+
+
+class Tray(unittest.TestCase):
+    def fake_glib(self, pending):
+        """A gi.repository.GLib whose default context has `pending` events waiting."""
+        ctx = mock.Mock()
+        ctx.iteration.side_effect = lambda may_block: pending.pop() if pending else False
+        glib = mock.Mock()
+        glib.MainContext.default.return_value = ctx
+        repo = mock.Mock(GLib=glib)
+        return mock.patch.dict(sys.modules, {"gi": mock.Mock(repository=repo), "gi.repository": repo}), ctx
+
+    def test_start_tray_starts_every_icon(self):
+        icons = [icon_from("pystray._xorg"), icon_from("pystray._xorg")]
+        linux.start_tray(icons, FakeRoot())
+        self.assertTrue(all(i.detached for i in icons))
+
+    def test_start_tray_leaves_visibility_to_pystray(self):
+        # pystray's default setup shows the icon once its backend is ready; setting it earlier races the
+        # xorg backend's own thread (AttributeError: no attribute '_thread')
+        icons = [icon_from("pystray._xorg")]
+        linux.start_tray(icons, FakeRoot())
+        self.assertFalse(icons[0].visible)
+
+    def test_xorg_backend_needs_no_glib_pump(self):
+        root = FakeRoot()
+        linux.start_tray([icon_from("pystray._xorg")], root)
+        self.assertEqual(root.scheduled, [])
+
+    def test_appindicator_backend_runs_glib_in_the_tk_loop(self):
+        root = FakeRoot()
+        patch, ctx = self.fake_glib([True, True])
+        with patch:
+            linux.start_tray([icon_from("pystray._appindicator")], root)
+        self.assertEqual(ctx.iteration.call_count, 3)  # two pending events, then nothing left
+        ctx.iteration.assert_called_with(False)  # never blocks the Tk loop
+        self.assertEqual(len(root.scheduled), 1)
+        ms, again = root.scheduled[0]
+        self.assertLessEqual(ms, 100)
+        with patch:
+            again()  # keeps rescheduling itself
+        self.assertEqual(len(root.scheduled), 2)
+
+
 class OpenTextFile(unittest.TestCase):
     def test_open_text_file_uses_xdg_open(self):
         with mock.patch.object(linux.shutil, "which", return_value="/usr/bin/xdg-open"), \

@@ -7,7 +7,8 @@ from ctypes import wintypes
 
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
            "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
-           "ui_language", "play_wav", "system_font_paths", "set_screen_size", "set_color_key", "shape_to"]
+           "ui_language", "play_wav", "system_font_paths", "set_screen_size", "set_color_key", "shape_to",
+           "start_tray"]
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -80,6 +81,13 @@ def work_area():
     r = wintypes.RECT()
     user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
     return r.left, r.top, r.right, r.bottom
+
+
+def start_tray(icons, root):
+    """Shows the tray icons; each runs its own message loop thread."""
+    for icon in icons:
+        icon.run_detached()
+        icon.visible = True
 
 
 def set_screen_size(width, height):
