@@ -1,8 +1,11 @@
-"""Chamadas do Windows: tela cheia, área de trabalho e janelas que não roubam o foco."""
+"""Windows backend: fullscreen, work area, windows that never take focus, single instance."""
 import ctypes
 import os
 import subprocess
 from ctypes import wintypes
+
+__all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
+           "has_file_association", "open_text_file", "acquire_single_instance"]
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -52,14 +55,20 @@ def work_area():
     return r.left, r.top, r.right, r.bottom
 
 
-def make_no_activate(hwnd):
+def _hwnd(window):
+    return int(window.wm_frame(), 16)
+
+
+def make_no_activate(window):
     """A janela nunca recebe o foco e não aparece na barra de tarefas / Alt+Tab."""
+    hwnd = _hwnd(window)
     GWL_EXSTYLE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW = -20, 0x08000000, 0x00000080
     style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
     user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW)
 
 
-def move_topmost(hwnd, x, y):
+def move_topmost(window, x, y):
+    hwnd = _hwnd(window)
     HWND_TOPMOST, SWP_NOSIZE, SWP_NOACTIVATE, SWP_SHOWWINDOW = -1, 0x1, 0x10, 0x40
     user32.SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW)
 

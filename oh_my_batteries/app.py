@@ -8,7 +8,7 @@ import tkinter as tk
 
 import pystray
 
-from . import config, paths, sound, startup, state, winutil
+from . import config, paths, sound, startup, state, system
 from .i18n import set_language, t
 from .alerts import AlertState, effective_levels
 from .devices import ALL
@@ -125,7 +125,7 @@ class App:
                              checked=lambda _i: self.cfg["sound"]["enabled"]),
             pystray.MenuItem(t("menu.test"), self._test_alert),
             pystray.MenuItem(t("menu.refresh"), lambda: self.wake.set()),
-            pystray.MenuItem(t("menu.settings"), lambda: winutil.open_text_file(paths.config_file())),
+            pystray.MenuItem(t("menu.settings"), lambda: system.open_text_file(paths.config_file())),
             pystray.MenuItem(t("menu.startup"), self._toggle_startup, checked=lambda _i: startup.is_enabled()),
             pystray.MenuItem(t("menu.quit"), self.quit),
         )
@@ -171,8 +171,8 @@ class App:
 
     # --------------------------------------------------------------- execução
     def run(self):
-        winutil.enable_dpi_awareness()
-        self._instance = winutil.acquire_single_instance()
+        system.enable_dpi_awareness()
+        self._instance = system.acquire_single_instance()
         if self._instance is None:
             return  # já existe uma cópia rodando
         startup.refresh()

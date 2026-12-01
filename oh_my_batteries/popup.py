@@ -8,7 +8,7 @@ import tkinter as tk
 
 from PIL import ImageTk
 
-from . import sound, winutil
+from . import sound, system
 from .alerts import sound_kind
 from .render import KEY, render_card
 
@@ -37,8 +37,7 @@ class PopupManager:
         self.label.pack()
         self.label.bind("<Button-1>", lambda _e: self.hide())
         self.win.update_idletasks()
-        self.hwnd = int(self.win.wm_frame(), 16)
-        winutil.make_no_activate(self.hwnd)
+        system.make_no_activate(self.win)
         root.after(250, self._tick)
 
     # ------------------------------------------------ chamadas de outras threads
@@ -59,7 +58,7 @@ class PopupManager:
                     self._show(self.items_for(None), msg[1], self.cfg["popup"]["duration"])
         except queue.Empty:
             pass
-        if self.pending and not (self.cfg["popup"]["hold_while_fullscreen"] and winutil.is_fullscreen()):
+        if self.pending and not (self.cfg["popup"]["hold_while_fullscreen"] and system.is_fullscreen()):
             alerts, self.pending = self.pending, {}
             items = self.items_for(list(alerts))
             if len(items) == 1:
@@ -73,7 +72,7 @@ class PopupManager:
         self.root.after(250, self._tick)
 
     def _position(self, w, h):
-        left, top, right, bottom = winutil.work_area()
+        left, top, right, bottom = system.work_area()
         m = int(self.cfg["popup"]["margin"] * self.scale)
         corner = self.cfg["popup"]["corner"]
         x = right - w - m if corner.endswith("right") else left + m
@@ -107,7 +106,7 @@ class PopupManager:
         # pela geometria do Tk (senão ele reaplica a posição antiga ao redimensionar) + topo sem ativar
         self.win.geometry(f"+{x}+{y}")
         self.win.update_idletasks()
-        winutil.move_topmost(self.hwnd, x, y)
+        system.move_topmost(self.win, x, y)
 
     def _fade(self, start, end, steps=8, then=None, i=1):
         if self.fade_job and i == 1:

@@ -35,7 +35,7 @@ class PopupSound(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def tick(self, fullscreen=False):
-        with mock.patch.object(popup.winutil, "is_fullscreen", return_value=fullscreen):
+        with mock.patch.object(popup.system, "is_fullscreen", return_value=fullscreen):
             self.pm._tick()
 
     def test_held_alert_sounds_only_when_shown(self):
