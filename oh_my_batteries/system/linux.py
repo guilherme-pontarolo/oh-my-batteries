@@ -70,7 +70,11 @@ def move_topmost(window, x, y):
 
 
 def open_text_file(path):
-    raise NotImplementedError
+    """Opens with the desktop's default app for the file. Does nothing without xdg-open."""
+    exe = shutil.which("xdg-open")
+    if exe:
+        subprocess.Popen([exe, path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def acquire_single_instance(name="oh-my-batteries", wait_seconds=10):

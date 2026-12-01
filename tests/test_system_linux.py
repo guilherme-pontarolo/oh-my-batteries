@@ -10,6 +10,20 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from oh_my_batteries.system import linux  # noqa: E402
 
 
+class OpenTextFile(unittest.TestCase):
+    def test_open_text_file_uses_xdg_open(self):
+        with mock.patch.object(linux.shutil, "which", return_value="/usr/bin/xdg-open"), \
+             mock.patch.object(linux.subprocess, "Popen") as popen:
+            linux.open_text_file("/home/u/.config/oh-my-batteries/config.toml")
+        self.assertEqual(popen.call_args.args[0], ["/usr/bin/xdg-open", "/home/u/.config/oh-my-batteries/config.toml"])
+
+    def test_open_text_file_without_xdg_open_does_not_raise(self):
+        with mock.patch.object(linux.shutil, "which", return_value=None), \
+             mock.patch.object(linux.subprocess, "Popen") as popen:
+            linux.open_text_file("/x/config.toml")
+        popen.assert_not_called()
+
+
 @unittest.skipUnless(sys.platform.startswith("linux"), "flock is Linux-only")
 class SingleInstance(unittest.TestCase):
     def setUp(self):
