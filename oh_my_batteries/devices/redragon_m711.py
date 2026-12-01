@@ -10,8 +10,7 @@ USB 25A7:FA07 (receptor 2.4 GHz) ou 25A7:FA08 (cabo), interface 1.
 """
 import time
 
-import hid
-
+from ._hid import hid
 from .base import Device, Reading
 
 VID = 0x25A7

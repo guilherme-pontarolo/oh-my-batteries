@@ -18,9 +18,8 @@ Every *new* message is appended to headset_events.log to help map anything not d
 import os
 import time
 
-import hid
-
 from .. import paths
+from ._hid import hid
 from .base import Device, Reading
 
 SOURCES = {(0x291D, 0x385D): "receiver", (0x0D8C, 0x0343): "cable"}
