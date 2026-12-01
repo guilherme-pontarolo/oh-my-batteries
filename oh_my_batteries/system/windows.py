@@ -5,7 +5,7 @@ import subprocess
 from ctypes import wintypes
 
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
-           "has_file_association", "open_text_file", "acquire_single_instance"]
+           "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root"]
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -14,6 +14,10 @@ _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd
 class _MONITORINFO(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
                 ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+
+def user_config_root():
+    return os.environ.get("APPDATA") or os.path.expanduser("~/.config")
 
 
 def enable_dpi_awareness():

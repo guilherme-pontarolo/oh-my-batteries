@@ -1,4 +1,9 @@
 """Linux (X11) backend. Same functions as windows.py."""
+import os
+
+
+def user_config_root():
+    return os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
 
 
 def enable_dpi_awareness():
