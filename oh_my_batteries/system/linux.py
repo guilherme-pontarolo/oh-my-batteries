@@ -1,5 +1,6 @@
 """Linux (X11) backend. Same functions as windows.py."""
 import os
+import time
 
 
 def user_config_root():
@@ -40,4 +41,23 @@ def open_text_file(path):
 
 
 def acquire_single_instance(name="oh-my-batteries", wait_seconds=10):
-    raise NotImplementedError
+    """Exclusive flock on <user dir>/<name>.lock so only one copy runs. Waits a bit for a previous copy that is
+    still closing (restart). Returns the open file (keep it alive) or None if another copy is still running.
+    The kernel drops the lock when the process dies, so a file left behind by a crash never blocks."""
+    import fcntl
+    from .. import paths  # lazy: paths imports this package
+    f = open(os.path.join(paths.user_dir(), f"{name}.lock"), "a+")
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            if time.monotonic() >= deadline:
+                f.close()
+                return None
+            time.sleep(0.1)
+            continue
+        f.truncate(0)
+        f.write(f"{os.getpid()}\n")
+        f.flush()
+        return f
