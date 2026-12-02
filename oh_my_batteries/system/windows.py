@@ -1,14 +1,16 @@
 """Windows backend: fullscreen, work area, windows that never take focus, single instance."""
 import ctypes
 import os
+import struct
 import subprocess
+import tkinter as tk
 import winsound
 from ctypes import wintypes
 
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
            "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
-           "ui_language", "play_wav", "system_font_paths", "set_screen_size", "set_color_key", "shape_to",
-           "start_tray", "TRAY_TOOLTIP"]
+           "ui_language", "play_wav", "system_font_paths", "set_screen_size", "popup_window", "paint",
+           "set_opacity", "start_tray", "TRAY_TOOLTIP"]
 
 TRAY_TOOLTIP = True  # hovering the tray icon shows its title
 
@@ -96,25 +98,77 @@ def set_screen_size(width, height):
     """Only needed on Linux (fallback work area)."""
 
 
-def set_color_key(window, color):
-    """Pixels of this colour become transparent (the card's rounded corners)."""
-    window.wm_attributes("-transparentcolor", color)
-
-
-def shape_to(window, image, key):
-    """Only needed on Linux: the colour key already cuts the corners here."""
-
-
 def _hwnd(window):
     return int(window.wm_frame(), 16)
 
 
+# The pop-up is a layered window drawn by UpdateLayeredWindow, the only way to get per-pixel transparency.
+# Never use Tk's -alpha or -transparentcolor on it: they call SetLayeredWindowAttributes, which disables this.
+class _BLENDFUNCTION(ctypes.Structure):
+    _fields_ = [("BlendOp", ctypes.c_ubyte), ("BlendFlags", ctypes.c_ubyte),
+                ("SourceConstantAlpha", ctypes.c_ubyte), ("AlphaFormat", ctypes.c_ubyte)]
+
+
+_gdi32 = ctypes.WinDLL("gdi32")
+_layered = ctypes.WinDLL("user32")  # own instance: these argtypes don't leak into ctypes.windll.user32
+_layered.GetDC.argtypes, _layered.GetDC.restype = [wintypes.HWND], wintypes.HDC
+_layered.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+_layered.UpdateLayeredWindow.argtypes = [
+    wintypes.HWND, wintypes.HDC, ctypes.POINTER(wintypes.POINT), ctypes.POINTER(wintypes.SIZE), wintypes.HDC,
+    ctypes.POINTER(wintypes.POINT), wintypes.COLORREF, ctypes.POINTER(_BLENDFUNCTION), wintypes.DWORD]
+_gdi32.CreateCompatibleDC.argtypes, _gdi32.CreateCompatibleDC.restype = [wintypes.HDC], wintypes.HDC
+_gdi32.DeleteDC.argtypes = [wintypes.HDC]
+_gdi32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.c_char_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p),
+                                    wintypes.HANDLE, wintypes.DWORD]
+_gdi32.CreateDIBSection.restype = wintypes.HBITMAP
+_gdi32.SelectObject.argtypes, _gdi32.SelectObject.restype = [wintypes.HDC, wintypes.HGDIOBJ], wintypes.HGDIOBJ
+_gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+
+
+def popup_window(root):
+    return tk.Toplevel(root)
+
+
+def _blend(opacity):
+    return _BLENDFUNCTION(0, 0, round(255 * opacity), 1)  # AC_SRC_OVER, AC_SRC_ALPHA
+
+
+def paint(window, image, opacity=1.0):
+    """Shows the RGBA image as the whole window, each pixel with its own transparency."""
+    w, h = image.size
+    # BITMAPINFOHEADER: 32 bits, negative height = first row on top
+    header = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+    screen = _layered.GetDC(None)
+    dc = _gdi32.CreateCompatibleDC(screen)
+    bits = ctypes.c_void_p()
+    bitmap = _gdi32.CreateDIBSection(dc, header, 0, ctypes.byref(bits), None, 0)
+    try:
+        if not bitmap:
+            return
+        data = image.convert("RGBa").tobytes("raw", "BGRa")  # premultiplied, as Windows expects
+        ctypes.memmove(bits, data, len(data))
+        old = _gdi32.SelectObject(dc, bitmap)
+        _layered.UpdateLayeredWindow(_hwnd(window), screen, None, ctypes.byref(wintypes.SIZE(w, h)), dc,
+                                     ctypes.byref(wintypes.POINT(0, 0)), 0, ctypes.byref(_blend(opacity)), 2)
+        _gdi32.SelectObject(dc, old)
+    finally:
+        if bitmap:
+            _gdi32.DeleteObject(bitmap)
+        _gdi32.DeleteDC(dc)
+        _layered.ReleaseDC(None, screen)
+
+
+def set_opacity(window, opacity):
+    """Fades the painted window as a whole."""
+    _layered.UpdateLayeredWindow(_hwnd(window), None, None, None, None, None, 0, ctypes.byref(_blend(opacity)), 2)
+
+
 def make_no_activate(window):
-    """A janela nunca recebe o foco e não aparece na barra de tarefas / Alt+Tab."""
+    """A janela nunca recebe o foco e não aparece na barra de tarefas / Alt+Tab. Também vira "layered" (paint)."""
     hwnd = _hwnd(window)
-    GWL_EXSTYLE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW = -20, 0x08000000, 0x00000080
+    GWL_EXSTYLE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_LAYERED = -20, 0x08000000, 0x80, 0x80000
     style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-    user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW)
+    user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_LAYERED)
 
 
 def move_topmost(window, x, y):

@@ -40,7 +40,7 @@ fi
 
 say "Installing the app with pipx"
 # --system-site-packages: the tray menu needs the system's PyGObject (python3-gi)
-# --force-reinstall: but everything else comes from PyPI; Ubuntu's own Pillow, for one, lacks ImageTk
+# --force-reinstall: but everything else comes from PyPI, never an older or stripped-down system copy
 pipx install --force --system-site-packages --pip-args=--force-reinstall "$REPO"
 pipx ensurepath >/dev/null 2>&1 || true
 

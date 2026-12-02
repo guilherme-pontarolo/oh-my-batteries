@@ -71,36 +71,42 @@ class WorkArea(unittest.TestCase):
 class ShapeMask(unittest.TestCase):
     def test_mask_bits_are_lsb_first_with_padded_rows(self):
         from PIL import Image
-        key = (1, 1, 1)
-        img = Image.new("RGB", (10, 2), key)
-        img.putpixel((0, 0), (28, 28, 30))   # row 0: bit 0 of byte 0
-        img.putpixel((9, 0), (28, 28, 30))   # row 0: bit 1 of byte 1
-        img.putpixel((8, 1), (255, 0, 0))    # row 1: bit 0 of byte 1
-        self.assertEqual(linux._shape_mask(img, key), bytes([0b01, 0b10, 0b00, 0b01]))
+        img = Image.new("RGBA", (10, 2), (0, 0, 0, 0))
+        img.putpixel((0, 0), (28, 28, 30, 255))   # row 0: bit 0 of byte 0
+        img.putpixel((9, 0), (28, 28, 30, 1))     # row 0: bit 1 of byte 1
+        img.putpixel((8, 1), (255, 0, 0, 255))    # row 1: bit 0 of byte 1
+        self.assertEqual(linux._shape_mask(img, 1), bytes([0b01, 0b10, 0b00, 0b01]))
+        self.assertEqual(linux._shape_mask(img, 128), bytes([0b01, 0b00, 0b00, 0b01]))
 
 
 @unittest.skipUnless(sys.platform.startswith("linux") and os.environ.get("DISPLAY") and shutil.which("xwininfo"),
                      "needs an X display and xwininfo")
-class ShapeOnScreen(unittest.TestCase):
-    def test_the_outer_window_is_cut_too(self):
+class PaintOnScreen(unittest.TestCase):
+    def test_paint_draws_the_card_and_cuts_the_outer_window(self):
         # Tk puts every toplevel inside a wrapper window; left square, it shows black corners behind the card
         import tkinter as tk
-        from PIL import Image
+        from PIL import Image, ImageGrab
         root = tk.Tk()
         self.addCleanup(root.destroy)
         root.withdraw()
-        win = tk.Toplevel(root, width=40, height=30)
+        win = linux.popup_window(root)
         win.overrideredirect(True)
+        win.geometry("40x30+10+10")
         win.update()
-        img = Image.new("RGB", (40, 30), (28, 28, 30))
-        img.paste((1, 1, 1), (0, 0, 40, 5))  # the top 5 rows are the key colour
-        linux.shape_to(win, img, (1, 1, 1))
+        img = Image.new("RGBA", (40, 30), (200, 100, 50, 255))
+        img.paste((0, 0, 0, 0), (0, 0, 40, 5))  # the top 5 rows are transparent
+        linux.paint(win, img)
+        win.lift()
+        win.update()
 
         def xwininfo(wid, what):
             return subprocess.run(["xwininfo", "-id", wid, what], capture_output=True, text=True).stdout
         tree = xwininfo(hex(win.winfo_id()), "-tree")
         wrapper = re.search(r"Parent window id: (0x[0-9a-f]+)", tree).group(1)
         self.assertIn("Window shape extents:  40x25+0+5", xwininfo(wrapper, "-shape"))
+        if not os.environ.get("WAYLAND_DISPLAY"):  # a real X server: look at the pixels too
+            shot = ImageGrab.grab(bbox=(10, 10, 50, 40), xdisplay=os.environ["DISPLAY"])
+            self.assertEqual(shot.getpixel((20, 15))[:3], (200, 100, 50))
 
 
 class FakeIcon:

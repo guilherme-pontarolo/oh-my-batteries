@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import time
+import tkinter as tk
 
 TRAY_TOOLTIP = False  # AppIndicator shows no title on hover: the app puts it in the menu
 
@@ -114,8 +115,14 @@ def work_area():
     return area
 
 
-def set_color_key(window, color):
-    """Windows makes one colour transparent; X11 can't, so shape_to() cuts the corners instead."""
+def popup_window(root):
+    """A 32-bit window, so each pixel has its own transparency (Tk falls back to 24 bits if there is none).
+    No Tk background: paint() draws everything."""
+    return tk.Toplevel(root, visual="truecolor 32", bg="", bd=0, highlightthickness=0)
+
+
+def set_opacity(window, opacity):
+    window.wm_attributes("-alpha", opacity)
 
 
 def make_no_activate(window):
@@ -130,17 +137,16 @@ def move_topmost(window, x, y):
     window.lift()
 
 
-def _shape_mask(image, key):
-    """1-bit XBM data (rows padded to bytes, least significant bit first): 1 where the pixel isn't the key."""
-    image = image.convert("RGB")
+def _shape_mask(image, min_alpha):
+    """1-bit XBM data (rows padded to bytes, least significant bit first): 1 where alpha >= min_alpha."""
     w, h = image.size
-    px = image.load()
+    alpha = image.getchannel("A").load()
     row_bytes = (w + 7) // 8
     data = bytearray(row_bytes * h)
     for y in range(h):
         base = y * row_bytes
         for x in range(w):
-            if px[x, y] != key:
+            if alpha[x, y] >= min_alpha:
                 data[base + x // 8] |= 1 << (x % 8)
     return bytes(data)
 
@@ -149,7 +155,7 @@ _x11 = None
 
 
 def _xlib():
-    """(libX11, libXext, display) for the SHAPE extension, or False if unavailable."""
+    """(libX11, libXext, display) for paint(), or False if unavailable."""
     global _x11
     if _x11 is None:
         try:
@@ -167,6 +173,18 @@ def _xlib():
             x11.XQueryTree.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ulong_p, ulong_p,
                                        ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_uint)]
             x11.XFree.argtypes = [ctypes.c_void_p]
+            x11.XCreatePixmap.restype = ctypes.c_ulong
+            x11.XCreatePixmap.argtypes = [ctypes.c_void_p, ctypes.c_ulong] + [ctypes.c_uint] * 3
+            x11.XCreateGC.restype = ctypes.c_void_p
+            x11.XCreateGC.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_void_p]
+            x11.XFreeGC.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            x11.XCreateImage.restype = ctypes.c_void_p
+            x11.XCreateImage.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int,
+                                         ctypes.c_char_p, ctypes.c_uint, ctypes.c_uint, ctypes.c_int, ctypes.c_int]
+            x11.XPutImage.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p, ctypes.c_void_p] + \
+                [ctypes.c_int] * 4 + [ctypes.c_uint] * 2
+            x11.XSetWindowBackgroundPixmap.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong]
+            x11.XClearWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
             display = x11.XOpenDisplay(None)
             _x11 = (x11, xext, display) if display else False
         except (OSError, AttributeError):
@@ -185,21 +203,30 @@ def _wrapper(x11, display, wid):
     return parent.value if parent.value not in (0, root.value) else wid
 
 
-def shape_to(window, image, key):
-    """Cuts the window to the card's shape (rounded corners) with the X SHAPE extension. Best effort."""
+def paint(window, image, opacity=1.0):
+    """Shows the RGBA image as the whole window. It becomes the window's X background, so the server redraws it
+    by itself. Fully transparent pixels are also cut out (SHAPE): without a compositor they would be black.
+    The window keeps its opacity from set_opacity()."""
     lib = _xlib()
     if not lib:
         return
     x11, xext, display = lib
-    try:
-        wid = _wrapper(x11, display, window.winfo_id())
-        w, h = image.size
-        pixmap = x11.XCreateBitmapFromData(display, wid, _shape_mask(image, key), w, h)
-        xext.XShapeCombineMask(display, wid, 0, 0, 0, pixmap, 0)  # ShapeBounding, ShapeSet
-        x11.XFreePixmap(display, pixmap)
-        x11.XFlush(display)
-    except Exception:
-        pass
+    wid, depth, (w, h) = window.winfo_id(), window.winfo_depth(), image.size
+    data = image.convert("RGBa").tobytes("raw", "BGRa")  # premultiplied, as compositors expect
+    pixmap = x11.XCreatePixmap(display, wid, w, h, depth)
+    gc = x11.XCreateGC(display, pixmap, 0, None)
+    ximage = x11.XCreateImage(display, None, depth, 2, 0, data, w, h, 32, w * 4)  # ZPixmap
+    x11.XPutImage(display, pixmap, gc, ximage, 0, 0, 0, 0, w, h)
+    x11.XSetWindowBackgroundPixmap(display, wid, pixmap)
+    x11.XClearWindow(display, wid)
+    x11.XFree(ximage)  # only the struct: the pixels belong to Python
+    x11.XFreeGC(display, gc)
+    x11.XFreePixmap(display, pixmap)
+    outer = _wrapper(x11, display, wid)
+    mask = x11.XCreateBitmapFromData(display, outer, _shape_mask(image, 1 if depth == 32 else 128), w, h)
+    xext.XShapeCombineMask(display, outer, 0, 0, 0, mask, 0)  # ShapeBounding, ShapeSet
+    x11.XFreePixmap(display, mask)
+    x11.XFlush(display)
 
 
 _GLIB_TRAY_BACKENDS = ("pystray._appindicator", "pystray._gtk")

@@ -11,7 +11,6 @@ from . import system
 GREEN, YELLOW, RED = (52, 199, 89, 255), (255, 204, 0, 255), (255, 69, 58, 255)
 TRACK, WHITE, GREY = (64, 64, 68, 255), (255, 255, 255, 255), (142, 142, 147, 255)
 BG = (28, 28, 30, 255)
-KEY = (1, 1, 1)  # cor que vira transparente na janela do pop-up
 
 
 def _font(size, bold=False):
@@ -99,7 +98,7 @@ def render_card(items, message=None, scale=1.0):
     """Pop-up: um anel por item, % embaixo e, se houver, uma linha de mensagem.
 
     items: lista de dicts {glyph, pct, charging, online, name}
-    Retorna imagem RGB com a cor KEY nos cantos (fica transparente na janela).
+    Retorna imagem RGBA: cantos transparentes, com a curva suavizada (a janela usa o alfa de cada pixel).
     """
     ring, cell, pad = int(46 * scale), int(62 * scale), int(12 * scale)
     pct_h = int(22 * scale)
@@ -108,7 +107,7 @@ def render_card(items, message=None, scale=1.0):
     W = max(pad * 2 + cell * len(items), int(190 * scale) if msg_lines else 0)
     H = pad + ring + pct_h + msg_h + int(8 * scale)
     SS = 3
-    img = Image.new("RGBA", (W * SS, H * SS), KEY + (255,))
+    img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((0, 0, W * SS - 1, H * SS - 1), radius=int(16 * scale * SS), fill=BG)
     f_pct = _font(int(14 * scale * SS))
@@ -129,6 +128,4 @@ def render_card(items, message=None, scale=1.0):
     for i, it in enumerate(items):
         r = render_ring(it["pct"] if it["online"] else None, it["charging"] and it["online"], it["glyph"], ring)
         img.alpha_composite(r, (int(x0 + cell * i + (cell - ring) / 2), pad))
-    out = Image.new("RGBA", img.size, KEY + (255,))
-    out.alpha_composite(img)
-    return out.convert("RGB")
+    return img

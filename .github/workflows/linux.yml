@@ -34,11 +34,10 @@ jobs:
       - name: Lint the script
         run: shellcheck scripts/install-linux.sh
 
-      - name: Add Ubuntu's Pillow, as on a desktop (it has no ImageTk and must not be picked up)
+      - name: Add Ubuntu's Pillow, as on a desktop (the app must bring its own)
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-pil
-          ! /usr/bin/python3 -c "from PIL import ImageTk"
 
       - name: Install
         run: sh scripts/install-linux.sh

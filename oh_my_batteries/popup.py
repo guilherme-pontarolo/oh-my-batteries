@@ -4,15 +4,11 @@ Roda na thread do tkinter. Outras threads só chamam alert()/summary(), que entr
 Quando escondida, a janela fica fora da tela (não fica por cima de jogos).
 """
 import queue
-import tkinter as tk
-
-from PIL import ImageTk
 
 from . import sound, system
 from .alerts import sound_kind
-from .render import KEY, render_card
+from .render import render_card
 
-KEY_HEX = "#%02x%02x%02x" % KEY
 OFFSCREEN = -32000
 
 
@@ -24,21 +20,17 @@ class PopupManager:
         self.q = queue.Queue()
         self.pending = {}  # id do aparelho -> Alert guardado (ex.: durante tela cheia)
         self.hide_job = self.fade_job = None
-        self.photo = None
+        self.opacity = 0.0
 
-        self.win = tk.Toplevel(root)
+        self.win = system.popup_window(root)
         self.win.overrideredirect(True)
-        self.win.configure(bg=KEY_HEX)
-        system.set_color_key(self.win, KEY_HEX)
         system.set_screen_size(root.winfo_screenwidth(), root.winfo_screenheight())
         self.win.wm_attributes("-topmost", True)
-        self.win.wm_attributes("-alpha", 0.0)
         self.win.geometry(f"+{OFFSCREEN}+{OFFSCREEN}")
-        self.label = tk.Label(self.win, bd=0, bg=KEY_HEX)
-        self.label.pack()
-        self.label.bind("<Button-1>", lambda _e: self.hide())
+        self.win.bind("<Button-1>", lambda _e: self.hide())
         self.win.update_idletasks()
         system.make_no_activate(self.win)
+        system.set_opacity(self.win, 0.0)
         root.after(250, self._tick)
 
     # ------------------------------------------------ chamadas de outras threads
@@ -84,13 +76,12 @@ class PopupManager:
         if not items:
             return
         img = render_card(items, message, self.scale)
-        self.photo = ImageTk.PhotoImage(img)
-        self.label.configure(image=self.photo)
+        self.win.geometry("%dx%d" % img.size)
         self.win.update_idletasks()
-        system.shape_to(self.win, img, KEY)
+        system.paint(self.win, img, self.opacity)
         x, y = self._position(*img.size)
         self._place(x, y)
-        self._fade(float(self.win.wm_attributes("-alpha")), 0.97)
+        self._fade(self.opacity, 0.97)
         if self.hide_job:
             self.root.after_cancel(self.hide_job)
         self.hide_job = self.root.after(int(seconds * 1000), self.hide)
@@ -99,7 +90,7 @@ class PopupManager:
         if self.hide_job:
             self.root.after_cancel(self.hide_job)
             self.hide_job = None
-        self._fade(float(self.win.wm_attributes("-alpha")), 0.0, then=self._park)
+        self._fade(self.opacity, 0.0, then=self._park)
 
     def _park(self):
         self._place(OFFSCREEN, OFFSCREEN)
@@ -114,7 +105,8 @@ class PopupManager:
         if self.fade_job and i == 1:
             self.root.after_cancel(self.fade_job)
         a = start + (end - start) * i / steps
-        self.win.wm_attributes("-alpha", a)
+        self.opacity = a
+        system.set_opacity(self.win, a)
         if i < steps:
             self.fade_job = self.root.after(20, self._fade, start, end, steps, then, i + 1)
         else:

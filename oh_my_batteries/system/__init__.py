@@ -2,6 +2,7 @@
 
 Backends (`windows.py`, `linux.py`) provide the same functions:
   enable_dpi_awareness(), is_fullscreen(), work_area(), make_no_activate(window), move_topmost(window, x, y),
+  popup_window(root) -> Toplevel, paint(window, rgba_image, opacity), set_opacity(window, opacity),
   open_text_file(path), acquire_single_instance(name, wait_seconds)
 """
 import sys
