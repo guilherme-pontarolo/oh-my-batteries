@@ -58,14 +58,17 @@ You'll be asked whether to also delete your settings and battery history.
 
 Tested on **Ubuntu 24.04 with an X11 session**. It needs Python 3.11 or newer, so Ubuntu 22.04 is too old.
 
-```sh
-wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
-```
+1. Open a terminal (**Ctrl+Alt+T**), paste this command and press Enter:
 
-It downloads the latest release and asks for your password to install a few system packages with `apt` and a udev rule that lets your user read
-the supported devices without root. The app itself is installed only for your user, with `pipx`. Then unplug and plug
-back the receivers, and open **Oh My Batteries** from the applications menu. To start it with your session, tick
-**Start at login** in the tray menu.
+   ```sh
+   wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
+   ```
+
+2. Type your password when asked. It is needed to install a few system packages with `apt` and a udev rule that lets
+   your user read the supported devices without root. The app itself is installed only for your user, with `pipx`.
+3. Unplug and plug back the receivers.
+4. Open **Oh My Batteries** from the applications menu. The ring icons appear in the top bar.
+5. To start it with your session, click a ring icon and tick **Start at login**.
 
 - **Update:** quit the app and run the same command again.
 - **Prefer to read it first?** The script is [`scripts/install-linux.sh`](scripts/install-linux.sh). It also runs from a
@@ -151,6 +154,8 @@ Devices that only report in steps round the levels up: the mouse reports every 1
   connects or the level changes: turn it off and on once.
 - Other units of the same model may use a different USB ID. Please [open an issue](../../issues) with your device's
   name and its **VID:PID** (Device Manager → the device → *Details* → *Hardware Ids*, e.g. `VID_25A7&PID_FA07`; on Linux, `lsusb`).
+- On Linux, unplug and plug back the receiver after installing: that is when your user gets permission to read it.
+  `oh-my-batteries --test` in a terminal shows what the app can read.
 - Want to add a new device yourself? See [Contributing](#-contributing).
 
 ## 🧩 Contributing

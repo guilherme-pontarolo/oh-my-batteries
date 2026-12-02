@@ -59,14 +59,18 @@ Não precisa de senha de administrador: o app é instalado só para o seu usuár
 
 Testado no **Ubuntu 24.04 com sessão X11**. Precisa do Python 3.11 ou mais novo, então o Ubuntu 22.04 não serve.
 
-```sh
-wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
-```
+1. Abra um terminal (**Ctrl+Alt+T**), cole este comando e aperte Enter:
 
-Ele baixa a versão mais recente e pede sua senha para instalar alguns pacotes do sistema com o `apt` e uma regra do udev, que permite ao seu
-usuário ler os aparelhos suportados sem ser root. O app em si é instalado só para o seu usuário, com o `pipx`. Depois,
-desconecte e reconecte os receptores e abra o **Oh My Batteries** pelo menu de aplicativos. Para abrir junto com a
-sessão, marque **Iniciar com a sessão** no menu da bandeja.
+   ```sh
+   wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
+   ```
+
+2. Digite sua senha quando ele pedir. Ela serve para instalar alguns pacotes do sistema com o `apt` e uma regra do udev,
+   que permite ao seu usuário ler os aparelhos suportados sem ser root. O app em si é instalado só para o seu usuário,
+   com o `pipx`.
+3. Desconecte e reconecte os receptores.
+4. Abra o **Oh My Batteries** pelo menu de aplicativos. Os ícones de anel aparecem na barra superior.
+5. Para abrir junto com a sessão, clique num ícone de anel e marque **Iniciar com a sessão**.
 
 - **Atualizar:** feche o app e rode o mesmo comando de novo.
 - **Quer ler antes?** O script é o [`scripts/install-linux.sh`](scripts/install-linux.sh). Ele também roda de uma cópia
@@ -154,6 +158,8 @@ então 15 → 20 e 5 → 10.
 - Outras unidades do mesmo modelo podem ter outra identificação USB. [Abra uma issue](../../issues) com o nome do
   aparelho e o **VID:PID** (Gerenciador de Dispositivos → o aparelho → *Detalhes* → *IDs de hardware*,
   por exemplo `VID_25A7&PID_FA07`; no Linux, `lsusb`).
+- No Linux, desconecte e reconecte o receptor depois de instalar: é aí que o seu usuário ganha permissão para ler o
+  aparelho. `oh-my-batteries --test` num terminal mostra o que o app consegue ler.
 - Quer adicionar um aparelho novo? Veja [Contribuindo](#-contribuindo).
 
 ## 🧩 Contribuindo
