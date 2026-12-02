@@ -10,8 +10,8 @@ set -eu
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 RULE=99-oh-my-batteries.rules
 # python3-tk: pop-up; python3-gi + AppIndicator: tray icon with a menu; x11-utils (xprop) and
-# x11-xserver-utils (xrandr): fullscreen and screen corners; pulseaudio-utils (paplay): sounds
-APT_PACKAGES="python3 python3-venv python3-tk python3-gi gir1.2-ayatanaappindicator3-0.1 pipx x11-utils x11-xserver-utils pulseaudio-utils"
+# x11-xserver-utils (xrandr): fullscreen and screen corners
+APT_PACKAGES="python3 python3-venv python3-tk python3-gi gir1.2-ayatanaappindicator3-0.1 pipx x11-utils x11-xserver-utils"
 
 say() { printf '\n==> %s\n' "$*"; }
 
@@ -20,9 +20,16 @@ if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update
     # shellcheck disable=SC2086  # the package list is meant to split into words
     sudo apt-get install -y $APT_PACKAGES
+    # Sounds need any one of these players (desktops usually have one); without it the app just stays silent
+    if ! command -v paplay >/dev/null 2>&1 && ! command -v pw-play >/dev/null 2>&1 && ! command -v aplay >/dev/null 2>&1; then
+        say "Installing a sound player: pulseaudio-utils"
+        sudo apt-get install -y pulseaudio-utils ||
+            echo "Could not install pulseaudio-utils: alerts will have no sound until paplay, pw-play or aplay exists." >&2
+    fi
 else
     say "Not a Debian/Ubuntu system: install the equivalents of these packages yourself, then run this again:"
     echo "    $APT_PACKAGES"
+    echo "    and, for sounds, one of: paplay, pw-play, aplay"
     command -v pipx >/dev/null 2>&1 || { echo "pipx not found." >&2; exit 1; }
 fi
 
