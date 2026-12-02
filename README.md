@@ -59,17 +59,17 @@ You'll be asked whether to also delete your settings and battery history.
 Tested on **Ubuntu 24.04 with an X11 session**. It needs Python 3.11 or newer, so Ubuntu 22.04 is too old.
 
 ```sh
-git clone https://github.com/guilherme-pontarolo/oh-my-batteries.git
-cd oh-my-batteries
-sh scripts/install-linux.sh
+wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
 ```
 
-The script asks for your password to install a few system packages with `apt` and a udev rule that lets your user read
+It downloads the latest release and asks for your password to install a few system packages with `apt` and a udev rule that lets your user read
 the supported devices without root. The app itself is installed only for your user, with `pipx`. Then unplug and plug
 back the receivers, and open **Oh My Batteries** from the applications menu. To start it with your session, tick
 **Start at login** in the tray menu.
 
-- **Update:** `git pull`, quit the app and run the script again.
+- **Update:** quit the app and run the same command again.
+- **Prefer to read it first?** The script is [`scripts/install-linux.sh`](scripts/install-linux.sh). It also runs from a
+  copy of the repository (`sh scripts/install-linux.sh`) and then installs that copy.
 - **Other distributions:** the script lists the packages it needs; install their equivalents and run it again.
   On GNOME without Ubuntu's extensions, tray icons need the *AppIndicator* extension.
 - **Wayland:** not tested. Alerts aren't held back by fullscreen apps that run natively on Wayland.

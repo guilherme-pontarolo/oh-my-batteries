@@ -60,17 +60,17 @@ Não precisa de senha de administrador: o app é instalado só para o seu usuár
 Testado no **Ubuntu 24.04 com sessão X11**. Precisa do Python 3.11 ou mais novo, então o Ubuntu 22.04 não serve.
 
 ```sh
-git clone https://github.com/guilherme-pontarolo/oh-my-batteries.git
-cd oh-my-batteries
-sh scripts/install-linux.sh
+wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
 ```
 
-O script pede sua senha para instalar alguns pacotes do sistema com o `apt` e uma regra do udev, que permite ao seu
+Ele baixa a versão mais recente e pede sua senha para instalar alguns pacotes do sistema com o `apt` e uma regra do udev, que permite ao seu
 usuário ler os aparelhos suportados sem ser root. O app em si é instalado só para o seu usuário, com o `pipx`. Depois,
 desconecte e reconecte os receptores e abra o **Oh My Batteries** pelo menu de aplicativos. Para abrir junto com a
 sessão, marque **Iniciar com a sessão** no menu da bandeja.
 
-- **Atualizar:** `git pull`, feche o app e rode o script de novo.
+- **Atualizar:** feche o app e rode o mesmo comando de novo.
+- **Quer ler antes?** O script é o [`scripts/install-linux.sh`](scripts/install-linux.sh). Ele também roda de uma cópia
+  do repositório (`sh scripts/install-linux.sh`) e, nesse caso, instala essa cópia.
 - **Outras distribuições:** o script lista os pacotes necessários; instale os equivalentes e rode de novo.
   No GNOME sem as extensões do Ubuntu, os ícones da bandeja precisam da extensão *AppIndicator*.
 - **Wayland:** não testado. Os avisos não esperam apps em tela cheia que rodam nativamente no Wayland.

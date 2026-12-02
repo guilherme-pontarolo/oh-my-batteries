@@ -1,20 +1,47 @@
 #!/bin/sh
-# Installs (or upgrades) Oh My Batteries for the current user on Linux.
-#   sh scripts/install-linux.sh        (run from the repository folder; safe to run again to upgrade)
+# Installs (or upgrades) Oh My Batteries for the current user on Linux. Safe to run again to upgrade.
+#   wget -qO- https://raw.githubusercontent.com/guilherme-pontarolo/oh-my-batteries/main/scripts/install-linux.sh | sh
+#   sh scripts/install-linux.sh        (from a copy of the repository: installs that copy)
 # What it does:
-#   1. On Debian/Ubuntu, installs the system packages it needs with apt (asks for your password).
-#   2. Installs the app with pipx into ~/.local (command: oh-my-batteries).
-#   3. Adds it to the applications menu (~/.local/share/applications).
-#   4. Installs a udev rule so your user can read the devices without root, then reloads udev.
+#   1. Downloads the latest release from GitHub (OMB_REF=<tag, branch or commit> picks another version).
+#   2. On Debian/Ubuntu, installs the system packages it needs with apt (asks for your password).
+#   3. Installs the app with pipx into ~/.local (command: oh-my-batteries).
+#   4. Adds it to the applications menu (~/.local/share/applications).
+#   5. Installs a udev rule so your user can read the devices without root, then reloads udev.
 set -eu
 
-REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+GITHUB=guilherme-pontarolo/oh-my-batteries
 RULE=70-oh-my-batteries.rules
 # python3-tk: pop-up; python3-gi + AppIndicator: tray icon with a menu; x11-utils (xprop) and
 # x11-xserver-utils (xrandr): fullscreen and screen corners
 APT_PACKAGES="python3 python3-venv python3-tk python3-gi gir1.2-ayatanaappindicator3-0.1 pipx x11-utils x11-xserver-utils"
 
 say() { printf '\n==> %s\n' "$*"; }
+
+fetch() {  # URL to stdout
+    if command -v curl >/dev/null 2>&1; then curl -fsSL "$1"; else wget -qO- "$1"; fi
+}
+
+download() {  # sets REPO to a temporary copy of the app, deleted on exit
+    ref=${OMB_REF:-$(fetch "https://api.github.com/repos/$GITHUB/releases/latest" |
+        sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')}
+    [ -n "$ref" ] || { echo "Could not find the latest release on GitHub. Check your connection and try again." >&2; exit 1; }
+    say "Downloading Oh My Batteries ($ref)"
+    REPO=$(mktemp -d)
+    trap 'rm -rf "$REPO"' EXIT
+    fetch "https://github.com/$GITHUB/archive/$ref.tar.gz" > "$REPO/app.tar.gz" ||
+        { echo "Could not download version $ref." >&2; exit 1; }
+    tar -xzf "$REPO/app.tar.gz" -C "$REPO" --strip-components=1
+    [ -f "$REPO/packaging/linux/$RULE" ] || { echo "Version $ref does not support Linux." >&2; exit 1; }
+}
+
+# Everything runs from main(), called on the last line: when piped into sh, nothing starts until the whole script
+# has arrived, and no command can swallow the rest of it from stdin.
+main() {
+case $0 in
+    *install-linux.sh) REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd) ;;
+    *) download ;;
+esac
 
 if command -v apt-get >/dev/null 2>&1; then
     say "Installing system packages: $APT_PACKAGES"
@@ -70,3 +97,6 @@ sudo udevadm trigger --subsystem-match=hidraw
 say "Done."
 echo "Unplug and plug back the receivers/cables, then open Oh My Batteries from the applications menu."
 echo "To start it with every login, use \"Start at login\" in the tray menu."
+}
+
+main

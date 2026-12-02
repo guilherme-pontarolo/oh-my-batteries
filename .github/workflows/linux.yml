@@ -42,8 +42,10 @@ jobs:
       - name: Install
         run: sh scripts/install-linux.sh
 
-      - name: Install again (upgrade path)
-        run: sh scripts/install-linux.sh
+      - name: Install again, as the one-line command does (download, piped into sh)
+        env:
+          OMB_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: cat scripts/install-linux.sh | sh
 
       - name: Smoke test
         run: |
