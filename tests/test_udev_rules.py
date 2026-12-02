@@ -7,7 +7,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-RULES = os.path.join(ROOT, "packaging", "linux", "99-oh-my-batteries.rules")
+RULES = os.path.join(ROOT, "packaging", "linux", "70-oh-my-batteries.rules")
 
 try:
     from oh_my_batteries.devices import ALL
@@ -36,6 +36,11 @@ class UdevRules(unittest.TestCase):
             for vid, pid in cls.usb_ids:
                 with self.subTest(cls.id, usb=f"{vid:04x}:{pid:04x}"):
                     self.assertIn((vid, pid), covered)
+
+    def test_rules_run_before_systemd_applies_uaccess(self):
+        # 73-seat-late.rules turns the "uaccess" tag into access; a file sorted after it tags the device too late
+        self.assertLess(os.path.basename(RULES), "73-seat-late.rules")
+        self.assertTrue(os.path.exists(RULES))
 
     def test_rules_grant_access_to_the_logged_in_user_only(self):
         with open(RULES, encoding="utf-8") as f:

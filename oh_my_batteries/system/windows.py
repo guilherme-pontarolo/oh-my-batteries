@@ -8,7 +8,9 @@ from ctypes import wintypes
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
            "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
            "ui_language", "play_wav", "system_font_paths", "set_screen_size", "set_color_key", "shape_to",
-           "start_tray"]
+           "start_tray", "TRAY_TOOLTIP"]
+
+TRAY_TOOLTIP = True  # hovering the tray icon shows its title
 
 user32 = ctypes.windll.user32
 _SHELL_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}

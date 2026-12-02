@@ -58,7 +58,7 @@ Saving `config.toml` restarts the app automatically (invalid files are ignored u
    Document the protocol in the module docstring (VID:PID, interface, usage page, bytes) — see the existing two.
 3. **Register** the class in `ALL` in `devices/__init__.py` and add `<id> = true` under `[devices]` in
    `oh_my_batteries/default_config.toml`. Add one line per `usb_ids` entry to
-   `packaging/linux/99-oh-my-batteries.rules` (a test fails otherwise).
+   `packaging/linux/70-oh-my-batteries.rules` (a test fails otherwise).
 4. If it needs another drawing, add a function to `render.GLYPHS` (signature `(draw, cx, cy, size, color, width)`).
 5. Update the device tables in `README.md` and `README.pt-BR.md`.
 

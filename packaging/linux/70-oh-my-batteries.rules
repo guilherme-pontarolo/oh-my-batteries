@@ -1,7 +1,8 @@
 # Oh My Batteries: lets the logged-in user read the battery of supported devices without root.
-# Install: sudo install -m 0644 99-oh-my-batteries.rules /etc/udev/rules.d/
+# Install: sudo install -m 0644 70-oh-my-batteries.rules /etc/udev/rules.d/
 #          sudo udevadm control --reload && sudo udevadm trigger   (then replug the receiver/cable)
 # "uaccess" gives access only to the user at the physical seat (systemd-logind), not to everyone.
+# The file name must sort before 73-seat-late.rules, which is where systemd applies that tag.
 
 # Redragon M711-PRO: cable, 2.4 GHz receiver
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="25a7", ATTRS{idProduct}=="fa08", TAG+="uaccess"

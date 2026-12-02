@@ -23,7 +23,7 @@ class Device:
     #: "listen": o app roda listen() numa thread; o aparelho avisa quando muda
     mode: str = "poll"
     #: every USB (vendor id, product id) the device can show up as (receiver, cable...): each needs a line in
-    #: packaging/linux/99-oh-my-batteries.rules so Linux users can open it without root
+    #: packaging/linux/70-oh-my-batteries.rules so Linux users can open it without root
     usb_ids: tuple = ()
 
     def read(self) -> Optional[Reading]:

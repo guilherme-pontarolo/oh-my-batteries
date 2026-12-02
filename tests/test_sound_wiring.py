@@ -71,7 +71,7 @@ class TraySound(unittest.TestCase):
         self.app.popup = mock.Mock()
 
     def item(self, key):
-        return next(i for i in self.app._menu().items if i.text == app.t(key))
+        return next(i for i in self.app._menu(mock.Mock()).items if i.text == app.t(key))
 
     def test_toggle_saves_and_does_not_trigger_restart(self):
         with mock.patch.object(app.config, "save_sound_enabled") as save, \

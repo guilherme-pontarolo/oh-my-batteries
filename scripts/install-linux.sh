@@ -8,7 +8,7 @@
 set -eu
 
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-RULE=99-oh-my-batteries.rules
+RULE=70-oh-my-batteries.rules
 # python3-tk: pop-up; python3-gi + AppIndicator: tray icon with a menu; x11-utils (xprop) and
 # x11-xserver-utils (xrandr): fullscreen and screen corners
 APT_PACKAGES="python3 python3-venv python3-tk python3-gi gir1.2-ayatanaappindicator3-0.1 pipx x11-utils x11-xserver-utils"

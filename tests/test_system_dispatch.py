@@ -24,6 +24,7 @@ class Backend(unittest.TestCase):
                      "open_text_file", "acquire_single_instance", "user_config_root", "ui_language", "play_wav",
                      "system_font_paths", "set_screen_size", "set_color_key", "shape_to", "start_tray"):
             self.assertTrue(callable(getattr(system, name)), name)
+        self.assertEqual(system.TRAY_TOOLTIP, sys.platform == "win32")
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux import check")

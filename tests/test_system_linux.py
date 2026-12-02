@@ -1,5 +1,8 @@
 """Linux backend (oh_my_batteries/system/linux.py)."""
 import os
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -74,6 +77,30 @@ class ShapeMask(unittest.TestCase):
         img.putpixel((9, 0), (28, 28, 30))   # row 0: bit 1 of byte 1
         img.putpixel((8, 1), (255, 0, 0))    # row 1: bit 0 of byte 1
         self.assertEqual(linux._shape_mask(img, key), bytes([0b01, 0b10, 0b00, 0b01]))
+
+
+@unittest.skipUnless(sys.platform.startswith("linux") and os.environ.get("DISPLAY") and shutil.which("xwininfo"),
+                     "needs an X display and xwininfo")
+class ShapeOnScreen(unittest.TestCase):
+    def test_the_outer_window_is_cut_too(self):
+        # Tk puts every toplevel inside a wrapper window; left square, it shows black corners behind the card
+        import tkinter as tk
+        from PIL import Image
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        win = tk.Toplevel(root, width=40, height=30)
+        win.overrideredirect(True)
+        win.update()
+        img = Image.new("RGB", (40, 30), (28, 28, 30))
+        img.paste((1, 1, 1), (0, 0, 40, 5))  # the top 5 rows are the key colour
+        linux.shape_to(win, img, (1, 1, 1))
+
+        def xwininfo(wid, what):
+            return subprocess.run(["xwininfo", "-id", wid, what], capture_output=True, text=True).stdout
+        tree = xwininfo(hex(win.winfo_id()), "-tree")
+        wrapper = re.search(r"Parent window id: (0x[0-9a-f]+)", tree).group(1)
+        self.assertIn("Window shape extents:  40x25+0+5", xwininfo(wrapper, "-shape"))
 
 
 class FakeIcon:

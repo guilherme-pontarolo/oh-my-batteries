@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import time
 
+TRAY_TOOLTIP = False  # AppIndicator shows no title on hover: the app puts it in the menu
+
 # first one found plays the alert; all ship with PulseAudio / PipeWire / ALSA respectively
 _PLAYERS = (("paplay",), ("pw-play",), ("aplay", "-q"))
 
@@ -161,11 +163,26 @@ def _xlib():
             x11.XFlush.argtypes = [ctypes.c_void_p]
             xext.XShapeCombineMask.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
                                                ctypes.c_int, ctypes.c_ulong, ctypes.c_int]
+            ulong_p = ctypes.POINTER(ctypes.c_ulong)
+            x11.XQueryTree.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ulong_p, ulong_p,
+                                       ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_uint)]
+            x11.XFree.argtypes = [ctypes.c_void_p]
             display = x11.XOpenDisplay(None)
             _x11 = (x11, xext, display) if display else False
         except (OSError, AttributeError):
             _x11 = False
     return _x11
+
+
+def _wrapper(x11, display, wid):
+    """The window Tk wraps around a toplevel: the one actually on screen. `wid` itself if there is none."""
+    root, parent, children, count = ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p(), ctypes.c_uint()
+    if not x11.XQueryTree(display, wid, ctypes.byref(root), ctypes.byref(parent), ctypes.byref(children),
+                          ctypes.byref(count)):
+        return wid
+    if children:
+        x11.XFree(children)
+    return parent.value if parent.value not in (0, root.value) else wid
 
 
 def shape_to(window, image, key):
@@ -175,7 +192,7 @@ def shape_to(window, image, key):
         return
     x11, xext, display = lib
     try:
-        wid = int(window.wm_frame(), 16)
+        wid = _wrapper(x11, display, window.winfo_id())
         w, h = image.size
         pixmap = x11.XCreateBitmapFromData(display, wid, _shape_mask(image, key), w, h)
         xext.XShapeCombineMask(display, wid, 0, 0, 0, pixmap, 0)  # ShapeBounding, ShapeSet

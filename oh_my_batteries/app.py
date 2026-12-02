@@ -40,9 +40,17 @@ class Runtime:
                 "pct": self.pct if self.online else self.tracker.s.get("last_pct"),
                 "charging": self.charging, "online": self.online}
 
+    def _set_title(self, title):
+        title = title[:127]
+        if title == self.icon.title:
+            return
+        self.icon.title = title
+        if not system.TRAY_TOOLTIP:  # the text is a menu line there (see App._menu)
+            self.icon.update_menu()
+
     def _set_icon(self, title):
         self.icon.icon = tray_icon(self.pct if self.online else None, self.charging and self.online, self.dev.glyph)
-        self.icon.title = title[:127]
+        self._set_title(title)
 
     def on_reading(self, r):
         self.tracker.update(r.pct, r.charging)
@@ -84,7 +92,7 @@ class Runtime:
                 else:
                     self.on_reading(r)
             except Exception as e:  # nunca derrubar o app por um aparelho
-                self.icon.title = t("tip.error", name=self.dev.name, error=e)[:127]
+                self._set_title(t("tip.error", name=self.dev.name, error=e))
             self.app.wake.wait(self.app.cfg["poll_interval"])
             self.app.wake.clear()
 
@@ -95,7 +103,7 @@ class Runtime:
             try:
                 self.dev.listen(self.on_reading, self.on_offline, self.app.stop)
             except Exception as e:  # receptor removido etc.: tenta de novo
-                self.icon.title = t("tip.reconnecting", name=self.dev.name, error=e)[:127]
+                self._set_title(t("tip.reconnecting", name=self.dev.name, error=e))
                 self.app.stop.wait(5)
 
 
@@ -112,13 +120,16 @@ class App:
         self.popup = None
 
     # --------------------------------------------------------------- menu
-    def _menu(self):
+    def _menu(self, rt):
         corner_items = [
             pystray.MenuItem(t(f"corner.{key}"), self._set_corner(key), radio=True,
                              checked=lambda _i, k=key: self.cfg["popup"]["corner"] == k)
             for key in config.CORNERS
         ]
+        status = [] if system.TRAY_TOOLTIP else [
+            pystray.MenuItem(lambda _i: rt.icon.title, None, enabled=False), pystray.Menu.SEPARATOR]
         return pystray.Menu(
+            *status,
             pystray.MenuItem(t("menu.show"), lambda: self.popup.summary(), default=True),
             pystray.MenuItem(t("menu.corner"), pystray.Menu(*corner_items)),
             pystray.MenuItem(t("menu.sound"), self._toggle_sound,
@@ -179,9 +190,8 @@ class App:
         root = tk.Tk()
         root.withdraw()
         self.popup = PopupManager(root, self.cfg, self._items_for)
-        menu = self._menu()
         for rt in self.runtimes:
-            rt.icon.menu = menu
+            rt.icon.menu = self._menu(rt)
         system.start_tray([rt.icon for rt in self.runtimes], root)
         for rt in self.runtimes:
             loop = rt.poll_loop if rt.dev.mode == "poll" else rt.listen_loop
