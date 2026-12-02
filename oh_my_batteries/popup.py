@@ -4,6 +4,7 @@ Roda na thread do tkinter. Outras threads só chamam alert()/summary(), que entr
 Quando escondida, a janela fica fora da tela (não fica por cima de jogos).
 """
 import queue
+import traceback
 
 from . import sound, system
 from .alerts import sound_kind
@@ -43,12 +44,26 @@ class PopupManager:
     # ------------------------------------------------------------ thread do tk
     def _tick(self):
         try:
+            self._process()
+        except Exception:
+            traceback.print_exc()
+        finally:  # an error must never end the loop: no alert would show again until a restart
+            self.root.after(250, self._tick)
+
+    def _try_show(self, items, message, seconds):
+        try:
+            self._show(items, message, seconds)
+        except Exception:
+            traceback.print_exc()
+
+    def _process(self):
+        try:
             while True:
                 msg = self.q.get_nowait()
                 if msg[0] == "alert":
                     self.pending[msg[1]] = msg[2]  # só o aviso mais recente de cada aparelho
                 else:
-                    self._show(self.items_for(None), msg[1], self.cfg["popup"]["duration"])
+                    self._try_show(self.items_for(None), msg[1], self.cfg["popup"]["duration"])
         except queue.Empty:
             pass
         if self.pending and not (self.cfg["popup"]["hold_while_fullscreen"] and system.is_fullscreen()):
@@ -60,9 +75,8 @@ class PopupManager:
                 names = {it["id"]: it["name"] for it in items}
                 message = "\n".join(f"{names[i]}: {a.text}" for i, a in alerts.items())
             critical = any(a.critical for a in alerts.values())
-            self._show(items, message, self.cfg["popup"]["critical_duration" if critical else "duration"])
+            self._try_show(items, message, self.cfg["popup"]["critical_duration" if critical else "duration"])
             sound.play(sound_kind(alerts.values()), self.cfg)
-        self.root.after(250, self._tick)
 
     def _position(self, w, h):
         left, top, right, bottom = system.work_area()

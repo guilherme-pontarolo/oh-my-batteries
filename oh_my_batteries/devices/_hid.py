@@ -5,12 +5,10 @@ usage pages and detaches the kernel driver from the interface it opens (the mous
 working); `hidraw` goes through the kernel's hidraw driver instead, which the udev rule grants access to.
 On Windows there is only `hid`.
 """
-import importlib
 import sys
 
-
-def module_name(platform):
-    return "hidraw" if platform.startswith("linux") else "hid"
-
-
-hid = importlib.import_module(module_name(sys.platform))
+# plain import statements, never importlib: PyInstaller must see them to bundle the module
+if sys.platform.startswith("linux"):
+    import hidraw as hid  # noqa: F401
+else:
+    import hid  # noqa: F401

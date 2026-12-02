@@ -1,5 +1,6 @@
 """Devices talk to hidapi through the kernel's hidraw driver on Linux (never libusb, which would detach the
 mouse/headset driver and reports no usage pages)."""
+import ast
 import os
 import sys
 import unittest
@@ -16,14 +17,15 @@ else:
 
 @unittest.skipIf(hid is None, "needs hidapi")
 class HidBackend(unittest.TestCase):
-    def test_linux_uses_hidraw(self):
-        self.assertEqual(_hid.module_name("linux"), "hidraw")
-
-    def test_windows_uses_hid(self):
-        self.assertEqual(_hid.module_name("win32"), "hid")
+    def test_imports_are_plain_statements(self):
+        # PyInstaller only bundles what it can see: with importlib the Windows build shipped without hid and crashed
+        with open(_hid.__file__, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        names = {a.name for node in ast.walk(tree) if isinstance(node, ast.Import) for a in node.names}
+        self.assertLessEqual({"hid", "hidraw"}, names)
 
     def test_devices_use_the_platform_module(self):
-        expected = _hid.module_name(sys.platform)
+        expected = "hidraw" if sys.platform.startswith("linux") else "hid"
         for module in (mchose_v9pro, redragon_m711):
             with self.subTest(module.__name__):
                 self.assertEqual(module.hid.__name__, expected)

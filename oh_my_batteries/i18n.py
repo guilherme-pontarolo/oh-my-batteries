@@ -15,6 +15,9 @@ EN = {
     "menu.settings": "Open settings",
     "menu.startup": "Start with Windows",
     "menu.startup.linux": "Start at login",
+    "log.no_tray": "No system tray found: the icons may not appear. On GNOME, install the AppIndicator extension.",
+    "log.no_menu": "AppIndicator for Python not found: the tray icons have no menu. Install PyGObject and the "
+                   "Ayatana AppIndicator typelib.",
     "menu.quit": "Quit",
     "corner.bottom-right": "Bottom right",
     "corner.bottom-left": "Bottom left",
@@ -63,6 +66,10 @@ PT = {
     "menu.settings": "Abrir configurações",
     "menu.startup": "Iniciar com o Windows",
     "menu.startup.linux": "Iniciar com a sessão",
+    "log.no_tray": "Bandeja do sistema não encontrada: os ícones podem não aparecer. No GNOME, instale a extensão "
+                   "AppIndicator.",
+    "log.no_menu": "AppIndicator para Python não encontrado: os ícones da bandeja ficam sem menu. Instale o PyGObject "
+                   "e o typelib do Ayatana AppIndicator.",
     "menu.quit": "Sair",
     "corner.bottom-right": "Inferior direito",
     "corner.bottom-left": "Inferior esquerdo",

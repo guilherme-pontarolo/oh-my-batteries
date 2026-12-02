@@ -14,6 +14,10 @@ if (-not $iscc -and $env:GITHUB_ACTIONS) {
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & $py -m PyInstaller --noconfirm oh-my-batteries.spec
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+if (-not (Test-Path dist\OhMyBatteries\_internal\hid*.pyd)) {
+    Write-Error "hidapi is missing from the build: the app would crash at startup."
+    exit 1
+}
 
 $version = (& $py -c "import oh_my_batteries; print(oh_my_batteries.__version__)").Trim()
 if ($iscc) {

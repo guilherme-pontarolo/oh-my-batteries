@@ -1,4 +1,5 @@
 """Linux backend (oh_my_batteries/system/linux.py)."""
+import io
 import os
 import re
 import shutil
@@ -130,6 +131,11 @@ class FakeRoot:
 
 
 class Tray(unittest.TestCase):
+    def setUp(self):
+        quiet = mock.patch("sys.stderr", new_callable=io.StringIO)  # start_tray's hints
+        quiet.start()
+        self.addCleanup(quiet.stop)
+
     def fake_glib(self, pending):
         """A gi.repository.GLib whose default context has `pending` events waiting."""
         ctx = mock.Mock()
@@ -138,6 +144,47 @@ class Tray(unittest.TestCase):
         glib.MainContext.default.return_value = ctx
         repo = mock.Mock(GLib=glib)
         return mock.patch.dict(sys.modules, {"gi": mock.Mock(repository=repo), "gi.repository": repo}), ctx
+
+    def test_titles_fit_the_xorg_backend(self):
+        # pystray's xorg backend encodes titles as latin-1
+        xorg = mock.patch.dict(sys.modules, {"pystray": mock.Mock(Icon=icon_from("pystray._xorg").__class__)})
+        other = mock.patch.dict(sys.modules, {"pystray": mock.Mock(Icon=icon_from("pystray._appindicator").__class__)})
+        text = "Fone: não lido — procurando… ⚡"
+        with xorg:
+            linux.tray_text(text).encode("latin-1")
+            self.assertIn("não lido - procurando...", linux.tray_text(text))
+        with other:
+            self.assertEqual(linux.tray_text(text), text)
+
+    def test_missing_typelib_falls_back_to_xorg(self):
+        # with PyGObject but no Gtk/AppIndicator typelib, pystray raises ValueError instead of trying the next backend
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "pystray.py"), "w") as f:
+                f.write("import os\nif os.environ.get('PYSTRAY_BACKEND') != 'xorg':\n"
+                        "    raise ValueError('Namespace Gtk not available')\n")
+            code = ("import os; from oh_my_batteries.system import linux; m = linux.load_pystray(); "
+                    "print(m.__name__, os.environ.get('PYSTRAY_BACKEND'))")
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            env = {**os.environ, "PYTHONPATH": os.pathsep.join([d, root])}
+            env.pop("PYSTRAY_BACKEND", None)
+            done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=root)
+        self.assertEqual(done.stdout.split(), ["pystray", "None"], done.stderr)
+
+    def hints(self, icons, watcher):
+        """What start_tray prints when the session has / lacks a tray host."""
+        patch, _ctx = self.fake_glib([])
+        with patch, mock.patch.object(linux, "_tray_host", return_value=watcher), \
+             mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            linux.start_tray(icons, FakeRoot())
+        return err.getvalue().splitlines()
+
+    def test_without_a_tray_host_one_hint_is_printed(self):
+        two = [icon_from("pystray._appindicator"), icon_from("pystray._appindicator")]
+        self.assertEqual(len(self.hints(two, watcher=False)), 1)
+        self.assertEqual(self.hints(two, watcher=True), [])
+
+    def test_xorg_backend_prints_one_hint(self):
+        self.assertEqual(len(self.hints([icon_from("pystray._xorg"), icon_from("pystray._xorg")], watcher=True)), 1)
 
     def test_start_tray_starts_every_icon(self):
         icons = [icon_from("pystray._xorg"), icon_from("pystray._xorg")]

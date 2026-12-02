@@ -3,6 +3,8 @@
 Backends (`windows.py`, `linux.py`) provide the same functions:
   enable_dpi_awareness(), is_fullscreen(), work_area(), make_no_activate(window), move_topmost(window, x, y),
   popup_window(root) -> Toplevel, paint(window, rgba_image, opacity), set_opacity(window, opacity),
+  load_pystray(), start_tray(icons, root), tray_text(text), TRAY_TOOLTIP, play_wav(path), ui_language(),
+  system_font_paths(bold), user_config_root(), set_screen_size(width, height),
   open_text_file(path), acquire_single_instance(name, wait_seconds)
 """
 import sys

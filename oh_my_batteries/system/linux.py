@@ -1,9 +1,11 @@
 """Linux (X11) backend. Same functions as windows.py."""
 import ctypes
+import logging
 import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 import tkinter as tk
 
@@ -229,6 +231,47 @@ def paint(window, image, opacity=1.0):
     x11.XFlush(display)
 
 
+def load_pystray():
+    """pystray with the best tray available. It only skips a backend on ImportError, but a missing Gtk/AppIndicator
+    typelib raises ValueError: then the plain X11 backend (icons without a menu) is used."""
+    try:
+        import pystray
+    except Exception:
+        for name in [m for m in sys.modules if m.split(".")[0] == "pystray"]:
+            del sys.modules[name]
+        os.environ["PYSTRAY_BACKEND"] = "xorg"
+        try:
+            import pystray
+        finally:
+            del os.environ["PYSTRAY_BACKEND"]  # not for the copy started by a restart
+    return pystray
+
+
+def tray_text(text):
+    """The text as the tray can take it: pystray's X11 backend fails on anything outside latin-1."""
+    import pystray
+    if pystray.Icon.__module__ != "pystray._xorg":
+        return text
+    return text.replace("—", "-").replace("…", "...").encode("latin-1", "replace").decode("latin-1")
+
+
+def _tray_host():
+    """False if no desktop component shows AppIndicator icons (GNOME without the extension)."""
+    try:
+        from gi.repository import Gio, GLib
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        return bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                             GLib.Variant("(s)", ("org.kde.StatusNotifierWatcher",)), None, Gio.DBusCallFlags.NONE,
+                             1000, None).unpack()[0]
+    except Exception:
+        return True  # can't tell
+
+
+def _hint(key):
+    from ..i18n import t  # lazy: i18n imports this package
+    print(t(key), file=sys.stderr)
+
+
 _GLIB_TRAY_BACKENDS = ("pystray._appindicator", "pystray._gtk")
 
 
@@ -236,17 +279,25 @@ def start_tray(icons, root):
     """Shows the tray icons. pystray's AppIndicator/GTK backends only queue work on the GLib main context and
     expect the caller to run it: it is pumped from the Tk loop, so GTK and Tk share the main thread.
     Visibility is left to pystray's default setup, which shows each icon once its backend is ready."""
+    glib = any(type(icon).__module__ in _GLIB_TRAY_BACKENDS for icon in icons)
+    if icons and not glib:
+        _hint("log.no_menu")
+        logging.getLogger("pystray").setLevel(logging.CRITICAL)  # a traceback per icon when there is no tray
     for icon in icons:
         icon.run_detached()
-    if not any(type(icon).__module__ in _GLIB_TRAY_BACKENDS for icon in icons):
+    if not glib:
         return  # xorg backend runs its own thread
+    if not _tray_host():
+        _hint("log.no_tray")
     from gi.repository import GLib
     context = GLib.MainContext.default()
 
     def pump():
-        while context.iteration(False):
-            pass
-        root.after(50, pump)
+        try:
+            while context.iteration(False):
+                pass
+        finally:
+            root.after(50, pump)
 
     pump()
 

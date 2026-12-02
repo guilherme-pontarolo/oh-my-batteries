@@ -46,6 +46,18 @@ class TrayStatus(unittest.TestCase):
                 self.assertEqual(self.rt.icon.title, "new")
                 self.assertEqual(self.rt.icon.update_menu.call_count, calls)
 
+    def test_a_broken_tray_icon_does_not_stop_the_alert(self):
+        alert = object()
+        self.rt.dev = SimpleNamespace(id="m", name="Mouse", glyph="mouse")
+        self.rt.app = SimpleNamespace(popup=mock.Mock())
+        self.rt.tracker = mock.Mock(estimate_minutes=mock.Mock(return_value=None))
+        self.rt.alerts = mock.Mock(check=mock.Mock(return_value=alert))
+        type(self.rt.icon).icon = mock.PropertyMock(side_effect=RuntimeError("tray gone"))
+        with self.tooltip(False), mock.patch.object(app.state, "save"), mock.patch("traceback.print_exc") as log:
+            self.rt.on_reading(SimpleNamespace(pct=15, charging=False))
+        self.rt.app.popup.alert.assert_called_once_with("m", alert)
+        log.assert_called_once()
+
     def test_loop_errors_reach_the_menu(self):
         stop = SimpleNamespace(is_set=mock.Mock(side_effect=[False, True]))
         self.rt.app = SimpleNamespace(stop=stop, wake=mock.Mock(), cfg={"poll_interval": 1})

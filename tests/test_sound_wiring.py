@@ -53,6 +53,27 @@ class PopupSound(unittest.TestCase):
         self.tick()
         self.play.assert_called_once_with("critical", self.pm.cfg)
 
+    def test_an_error_does_not_stop_later_popups(self):
+        self.pm._show.side_effect = [RuntimeError("boom"), None, RuntimeError("boom")]
+        self.pm.summary("first")
+        self.pm.summary("second")
+        self.pm.alert("a", Alert(30, "x"))
+        with mock.patch("traceback.print_exc") as log:
+            self.tick()
+        self.assertEqual(self.pm._show.call_count, 3)
+        self.assertEqual(log.call_count, 2)
+        self.play.assert_called_once_with("low", self.pm.cfg)  # still heard, even if it can't be drawn
+        self.pm.root.after.assert_called_once_with(250, self.pm._tick)
+
+    def test_a_failing_fullscreen_check_keeps_the_loop_alive(self):
+        self.pm.alert("a", Alert(30, "x"))
+        with mock.patch.object(popup.system, "is_fullscreen", side_effect=RuntimeError("boom")), \
+             mock.patch("traceback.print_exc"):
+            self.pm._tick()
+        self.pm.root.after.assert_called_once_with(250, self.pm._tick)
+        self.tick()
+        self.play.assert_called_once()
+
     def test_summary_is_silent(self):
         self.pm.summary("hi")
         self.tick()

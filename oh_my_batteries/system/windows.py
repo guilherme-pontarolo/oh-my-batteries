@@ -10,7 +10,8 @@ from ctypes import wintypes
 __all__ = ["enable_dpi_awareness", "is_fullscreen", "work_area", "make_no_activate", "move_topmost",
            "has_file_association", "open_text_file", "acquire_single_instance", "user_config_root",
            "ui_language", "play_wav", "system_font_paths", "set_screen_size", "popup_window", "paint",
-           "set_opacity", "start_tray", "TRAY_TOOLTIP"]
+           "set_opacity", "start_tray", "load_pystray",
+           "tray_text", "TRAY_TOOLTIP"]
 
 TRAY_TOOLTIP = True  # hovering the tray icon shows its title
 
@@ -85,6 +86,16 @@ def work_area():
     r = wintypes.RECT()
     user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
     return r.left, r.top, r.right, r.bottom
+
+
+def load_pystray():
+    import pystray
+    return pystray
+
+
+def tray_text(text):
+    """Any text fits a Windows tooltip."""
+    return text
 
 
 def start_tray(icons, root):

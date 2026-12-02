@@ -5,8 +5,7 @@ import sys
 import threading
 import time
 import tkinter as tk
-
-import pystray
+import traceback
 
 from . import config, paths, sound, startup, state, system
 from .i18n import set_language, t
@@ -15,6 +14,8 @@ from .devices import ALL
 from .popup import PopupManager
 from .render import tray_icon
 from .state import Tracker, fmt_minutes
+
+pystray = system.load_pystray()
 
 
 
@@ -33,7 +34,8 @@ class Runtime:
                                  t("alert.full") if cfg["alert_when_charged"] else "",
                                  store.setdefault("avisos", {}))
         self.pct, self.charging, self.online = None, False, False
-        self.icon = pystray.Icon(f"bateria-{device.id}", tray_icon(None, False, device.glyph), t("tip.searching", name=device.name))
+        self.icon = pystray.Icon(f"bateria-{device.id}", tray_icon(None, False, device.glyph),
+                                 system.tray_text(t("tip.searching", name=device.name)))
 
     def item(self):
         return {"id": self.dev.id, "name": self.dev.name, "glyph": self.dev.glyph,
@@ -41,7 +43,7 @@ class Runtime:
                 "charging": self.charging, "online": self.online}
 
     def _set_title(self, title):
-        title = title[:127]
+        title = system.tray_text(title)[:127]
         if title == self.icon.title:
             return
         self.icon.title = title
@@ -49,8 +51,11 @@ class Runtime:
             self.icon.update_menu()
 
     def _set_icon(self, title):
-        self.icon.icon = tray_icon(self.pct if self.online else None, self.charging and self.online, self.dev.glyph)
-        self._set_title(title)
+        try:
+            self.icon.icon = tray_icon(self.pct if self.online else None, self.charging and self.online, self.dev.glyph)
+            self._set_title(title)
+        except Exception:  # a tray problem must not stop the alerts
+            traceback.print_exc()
 
     def on_reading(self, r):
         self.tracker.update(r.pct, r.charging)
