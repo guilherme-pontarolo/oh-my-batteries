@@ -4,14 +4,14 @@
 
 # Oh My Batteries
 
-**Battery alerts for your wireless mouse and headset on Windows — no vendor software needed.**
+**Battery alerts for your wireless mouse and headset on Windows and Linux — no vendor software needed.**
 
 A tiny tray app that reads your peripherals' battery straight from USB
 and lets you know at the moments that matter, with a discreet iOS-style pop-up.
 
 ![Alert pop-up and device summary](docs/aviso.png)
 
-[**⬇ Download for Windows**](../../releases/latest) · [Português](README.pt-BR.md)
+[**⬇ Download for Windows**](../../releases/latest) · [**Install on Linux**](#linux) · [Português](README.pt-BR.md)
 
 </div>
 
@@ -23,9 +23,9 @@ and lets you know at the moments that matter, with a discreet iOS-style pop-up.
 - **Never in your way**: a small pop-up appears in a screen corner for a few seconds and fades out.
   It never steals focus; click it to dismiss.
 - **Game-aware**: while a game or video is fullscreen, alerts wait and show up once you're out.
-- **Ring icons in the tray**, one per device. Click for a quick look at every device; hover for the exact
+- **Ring icons in the tray**, one per device. Click for a quick look at every device; hover (on Linux, open the menu) for the exact
   percentage and an estimate (*full in ~40 min*, *lasts ~3 days*) learned from your own usage.
-- **English and Portuguese**, following your Windows language.
+- **English and Portuguese**, following your system language.
 - No vendor software, no account, no network, no telemetry.
 
 ## 🎧 Supported devices
@@ -38,6 +38,8 @@ and lets you know at the moments that matter, with a discreet iOS-style pop-up.
 Your device isn't listed? See [My device doesn't show up](#-my-device-doesnt-show-up).
 
 ## 📥 Install
+
+### Windows
 
 1. Download **`OhMyBatteries-Setup-<version>.exe`** from the [latest release](../../releases/latest).
 2. Open it. Windows may show a blue **"Windows protected your PC"** screen, because the installer isn't
@@ -52,6 +54,35 @@ No administrator rights are needed. The app installs only for your user.
 **Uninstall:** Windows Settings → *Apps → Installed apps* → **Oh My Batteries** → *Uninstall*.
 You'll be asked whether to also delete your settings and battery history.
 
+### Linux
+
+Tested on **Ubuntu 24.04 with an X11 session**. It needs Python 3.11 or newer, so Ubuntu 22.04 is too old.
+
+```sh
+git clone https://github.com/guilherme-pontarolo/oh-my-batteries.git
+cd oh-my-batteries
+sh scripts/install-linux.sh
+```
+
+The script asks for your password to install a few system packages with `apt` and a udev rule that lets your user read
+the supported devices without root. The app itself is installed only for your user, with `pipx`. Then unplug and plug
+back the receivers, and open **Oh My Batteries** from the applications menu. To start it with your session, tick
+**Start at login** in the tray menu.
+
+- **Update:** `git pull`, quit the app and run the script again.
+- **Other distributions:** the script lists the packages it needs; install their equivalents and run it again.
+  On GNOME without Ubuntu's extensions, tray icons need the *AppIndicator* extension.
+- **Wayland:** not tested. Alerts aren't held back by fullscreen apps that run natively on Wayland.
+
+**Uninstall:** untick **Start at login**, quit the app, then:
+
+```sh
+pipx uninstall oh-my-batteries
+rm ~/.local/share/applications/oh-my-batteries.desktop ~/.local/share/icons/hicolor/256x256/apps/oh-my-batteries.png
+sudo rm /etc/udev/rules.d/70-oh-my-batteries.rules
+rm -r ~/.config/oh-my-batteries      # settings and battery history (optional)
+```
+
 ## 🖱️ Using it
 
 | Action | What happens |
@@ -61,18 +92,21 @@ You'll be asked whether to also delete your settings and battery history.
 | **Right-click** a tray icon | Menu: alert position, test alert, refresh, open settings, start with Windows, quit |
 | **Click** the pop-up | Dismisses it |
 
+On Linux, clicking a tray icon opens the menu. Its first line has the percentage and the time estimate, and
+**Show batteries** opens the pop-up.
+
 Ring colors: green above 30%, yellow from 30% to 16%, red at 15% or below. A ⚡ bolt means charging;
 an empty grey ring means the device is off or out of range.
 
 ## ⚙️ Configuration
 
-Right-click a tray icon → **Open settings**. It opens `config.toml` (in `%APPDATA%\oh-my-batteries\`) in your text
-editor. **Changes apply automatically when you save**; if the file has a typo, the app keeps the previous settings
+Right-click a tray icon → **Open settings**. It opens `config.toml` (in `%APPDATA%\oh-my-batteries\`, or
+`~/.config/oh-my-batteries/` on Linux) in your text editor. **Changes apply automatically when you save**; if the file has a typo, the app keeps the previous settings
 until you fix it.
 
 | Option | Default | What it does |
 |---|---|---|
-| `language` | `"auto"` | `"auto"` follows Windows; or `"en"` / `"pt"` |
+| `language` | `"auto"` | `"auto"` follows the system; or `"en"` / `"pt"` |
 | `poll_interval` | `60` | Seconds between reads for devices that must be asked (the mouse) |
 | `alert_when_charged` | `true` | Alert when a device finishes charging |
 | `[popup] corner` | `"bottom-right"` | `bottom-right`, `bottom-left`, `top-right` or `top-left` (also in the tray menu) |
@@ -116,7 +150,7 @@ Devices that only report in steps round the levels up: the mouse reports every 1
 - Make sure the device is **on** and its receiver/cable is plugged in. The headset only reports its battery when it
   connects or the level changes: turn it off and on once.
 - Other units of the same model may use a different USB ID. Please [open an issue](../../issues) with your device's
-  name and its **VID:PID** (Device Manager → the device → *Details* → *Hardware Ids*, e.g. `VID_25A7&PID_FA07`).
+  name and its **VID:PID** (Device Manager → the device → *Details* → *Hardware Ids*, e.g. `VID_25A7&PID_FA07`; on Linux, `lsusb`).
 - Want to add a new device yourself? See [Contributing](#-contributing).
 
 ## 🧩 Contributing
@@ -134,6 +168,8 @@ pyw run.pyw                      :: the app, without a console
 py -m oh_my_batteries --test     :: read the devices once
 py -m unittest discover tests    :: tests (no hardware needed)
 ```
+
+On Linux, use `python3` instead of `py`/`pyw`.
 
 **Build the installer**: `py -m pip install -r requirements-dev.txt`, install [Inno Setup 6](https://jrsoftware.org/isinfo.php),
 then run `scripts\build.ps1`. Output: `installer\Output\OhMyBatteries-Setup-<version>.exe`.

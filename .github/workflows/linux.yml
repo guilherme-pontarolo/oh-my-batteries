@@ -54,3 +54,9 @@ jobs:
           command -v oh-my-batteries
           xvfb-run -a oh-my-batteries --test
           test -f ~/.config/oh-my-batteries/config.toml
+          # applications menu entry: valid, and pointing at files that exist
+          sudo apt-get install -y desktop-file-utils
+          entry=~/.local/share/applications/oh-my-batteries.desktop
+          desktop-file-validate "$entry"
+          test -x "$(sed -n 's/^Exec="\(.*\)"$/\1/p' "$entry")"
+          test -f "$(sed -n 's/^Icon=//p' "$entry")"

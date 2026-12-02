@@ -3,7 +3,7 @@
 Guide for AI coding assistants (and humans) working on this project.
 
 ## What it is
-A **Windows** tray app that reads the battery of wireless peripherals directly over USB HID (no vendor software)
+A **Windows and Linux (X11)** tray app that reads the battery of wireless peripherals directly over USB HID (no vendor software)
 and alerts at key levels with a discreet iOS-style pop-up. Python 3.11+, dependencies in `requirements.txt`
 (`hidapi`, `pystray`, `pillow`; `tkinter` ships with Python).
 
@@ -22,14 +22,16 @@ and alerts at key levels with a discreet iOS-style pop-up. Python 3.11+, depende
 | `oh_my_batteries/state.py` | `state.json`: last reading, alerts already fired, learned charge/discharge rates |
 | `oh_my_batteries/config.py` | loads the user `config.toml` over defaults; watches it for changes |
 | `oh_my_batteries/default_config.toml` | template copied to the user dir on first run |
-| `oh_my_batteries/paths.py` | where files live (`%APPDATA%\oh-my-batteries`, `OMB_HOME` overrides) and legacy migration |
-| `oh_my_batteries/startup.py` | "Start with Windows" (`HKCU\...\Run` value `OhMyBatteries`) and the corner picked in the installer |
+| `oh_my_batteries/paths.py` | where files live (`%APPDATA%\oh-my-batteries`, Linux `~/.config/oh-my-batteries`; `OMB_HOME` overrides) and legacy migration |
+| `oh_my_batteries/startup.py` | "Start with Windows" (`HKCU\...\Run` value `OhMyBatteries`), "Start at login" on Linux (`~/.config/autostart`) and the corner picked in the installer |
 | `oh-my-batteries.spec`, `scripts/` | PyInstaller build (`scripts/build.ps1`) and icon generation |
 | `installer/oh-my-batteries.iss` | Inno Setup installer (per-user, EN/PT, corner page) |
+| `scripts/install-linux.sh`, `pyproject.toml`, `packaging/linux/` | Linux install (pipx, applications menu entry, udev rule) |
+| `.github/workflows/linux.yml` | tests and the install script on Ubuntu, on every push |
 | `.github/workflows/release.yml` | builds and publishes the installer on `v*` tags |
 | `docs/decisions/` | decision records: what was chosen, what was rejected and why |
 
-User data — `config.toml`, `state.json`, `headset_events.log` — lives in `%APPDATA%\oh-my-batteries\`, never in the repo.
+User data — `config.toml`, `state.json`, `headset_events.log` — lives in `%APPDATA%\oh-my-batteries\` (Linux: `~/.config/oh-my-batteries/`), never in the repo.
 
 ## Run and test
 ```bat
@@ -39,9 +41,10 @@ pyw run.pyw                     :: without a console
 py -m oh_my_batteries --test     :: reads "poll" devices once and exits
 py -m unittest discover tests   :: tests (no hardware or Windows needed)
 ```
+On Linux use `python3` instead of `py`; the tests need a display (`xvfb-run -a` without one).
 Build: `py -m pip install -r requirements-dev.txt`, Inno Setup 6, then `scripts\build.ps1`.
 Release: bump `__version__` in `oh_my_batteries/__init__.py`, push tag `v<version>`.
-Only one instance runs at a time (named mutex); a second launch waits up to 10 s and exits.
+Only one instance runs at a time (named mutex; a locked file on Linux); a second launch waits up to 10 s and exits.
 Saving `config.toml` restarts the app automatically (invalid files are ignored until fixed).
 
 ## Adding a device

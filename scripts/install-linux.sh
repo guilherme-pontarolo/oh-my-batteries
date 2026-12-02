@@ -4,7 +4,8 @@
 # What it does:
 #   1. On Debian/Ubuntu, installs the system packages it needs with apt (asks for your password).
 #   2. Installs the app with pipx into ~/.local (command: oh-my-batteries).
-#   3. Installs a udev rule so your user can read the devices without root, then reloads udev.
+#   3. Adds it to the applications menu (~/.local/share/applications).
+#   4. Installs a udev rule so your user can read the devices without root, then reloads udev.
 set -eu
 
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -44,11 +45,28 @@ say "Installing the app with pipx"
 pipx install --force --system-site-packages --pip-args=--force-reinstall "$REPO"
 pipx ensurepath >/dev/null 2>&1 || true
 
+say "Adding it to the applications menu"
+BIN=$(pipx environment --value PIPX_BIN_DIR 2>/dev/null) || BIN=$HOME/.local/bin
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}
+mkdir -p "$DATA/applications" "$DATA/icons/hicolor/256x256/apps"
+install -m 0644 "$REPO/assets/icon.png" "$DATA/icons/hicolor/256x256/apps/oh-my-batteries.png"
+cat > "$DATA/applications/oh-my-batteries.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Oh My Batteries
+Comment=Battery alerts for wireless peripherals
+Comment[pt]=Avisos de bateria para periféricos sem fio
+Exec="$BIN/oh-my-batteries"
+Icon=$DATA/icons/hicolor/256x256/apps/oh-my-batteries.png
+Terminal=false
+Categories=Utility;
+EOF
+
 say "Installing the udev rule (/etc/udev/rules.d/$RULE)"
 sudo install -m 0644 "$REPO/packaging/linux/$RULE" "/etc/udev/rules.d/$RULE"
 sudo udevadm control --reload
 sudo udevadm trigger --subsystem-match=hidraw
 
 say "Done."
-echo "Unplug and plug back the receivers/cables, then start the app: oh-my-batteries"
+echo "Unplug and plug back the receivers/cables, then open Oh My Batteries from the applications menu."
 echo "To start it with every login, use \"Start at login\" in the tray menu."

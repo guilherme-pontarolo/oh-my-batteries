@@ -1,7 +1,7 @@
 # Oh My Batteries settings. Changes apply automatically a moment after you save this file.
 # Configurações do Oh My Batteries. As mudanças valem sozinhas logo depois de salvar o arquivo.
 
-# Interface language: "auto" (follows Windows), "en" or "pt".
+# Interface language: "auto" (follows the system), "en" or "pt".
 language = "auto"
 
 # Seconds between reads for devices that must be asked (e.g. the mouse).
