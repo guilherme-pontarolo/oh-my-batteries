@@ -40,7 +40,8 @@ fi
 
 say "Installing the app with pipx"
 # --system-site-packages: the tray menu needs the system's PyGObject (python3-gi)
-pipx install --force --system-site-packages "$REPO"
+# --force-reinstall: but everything else comes from PyPI; Ubuntu's own Pillow, for one, lacks ImageTk
+pipx install --force --system-site-packages --pip-args=--force-reinstall "$REPO"
 pipx ensurepath >/dev/null 2>&1 || true
 
 say "Installing the udev rule (/etc/udev/rules.d/$RULE)"
