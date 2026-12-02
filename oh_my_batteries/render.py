@@ -17,7 +17,9 @@ KEY = (1, 1, 1)  # cor que vira transparente na janela do pop-up
 def _font(size, bold=False):
     for path in system.system_font_paths(bold):
         try:
-            return ImageFont.truetype(path, size)
+            # BASIC, never raqm: on Linux the tray loads GTK, whose FreeType replaces Pillow's own, and raqm
+            # then returns garbage widths (invisible text or DecompressionBombError)
+            return ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.BASIC)
         except OSError:
             continue
     return ImageFont.load_default()

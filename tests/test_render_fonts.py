@@ -1,4 +1,5 @@
 """The pop-up card picks a system font and never fails when none is found."""
+import io
 import os
 import subprocess
 import sys
@@ -7,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from PIL import Image, ImageDraw  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from oh_my_batteries import render  # noqa: E402
 from oh_my_batteries.system import linux  # noqa: E402
@@ -20,7 +21,7 @@ class Font(unittest.TestCase):
         self.assertGreater(ImageDraw.Draw(Image.new("RGBA", (10, 10))).textlength("85%", font=font), 0)
 
     def test_font_uses_first_path_that_loads(self):
-        def truetype(path, size):
+        def truetype(path, size, **_kwargs):
             if path == "/missing.ttf":
                 raise OSError("cannot open resource")
             return f"font:{path}:{size}"
@@ -28,6 +29,15 @@ class Font(unittest.TestCase):
         with mock.patch.object(render.system, "system_font_paths", return_value=["/missing.ttf", "/a.ttf", "/b.ttf"]), \
              mock.patch.object(render.ImageFont, "truetype", side_effect=truetype):
             self.assertEqual(render._font(14, bold=True), "font:/a.ttf:14")
+
+    def test_font_never_uses_raqm(self):
+        # GTK (tray on Linux) swaps the FreeType under Pillow, and raqm then measures text as ~500,000 px wide
+        default = ImageFont.load_default()
+        path = default.path if isinstance(default.path, str) else io.BytesIO(default.font_bytes)
+        with mock.patch.object(render.system, "system_font_paths", return_value=[path]):
+            self.assertEqual(render._font(12).layout_engine, ImageFont.Layout.BASIC)
+        with mock.patch.object(render.system, "system_font_paths", return_value=[]):
+            self.assertEqual(render._font(12).layout_engine, ImageFont.Layout.BASIC)
 
     def test_font_asks_for_bold_when_bold(self):
         with mock.patch.object(render.system, "system_font_paths", return_value=[]) as paths:
