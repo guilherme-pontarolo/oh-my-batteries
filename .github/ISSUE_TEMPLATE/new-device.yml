@@ -1,0 +1,76 @@
+name: New device
+description: Send what's needed to support a mouse, headset or other wireless device. Pode escrever em português.
+title: "New device: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The step-by-step for everything below is in [docs/add-a-device.md](https://github.com/guilherme-pontarolo/oh-my-batteries/blob/main/docs/add-a-device.md)
+        ([português](https://github.com/guilherme-pontarolo/oh-my-batteries/blob/main/docs/add-a-device.pt-BR.md)).
+  - type: input
+    id: model
+    attributes:
+      label: Device model
+      description: Exact name from the box or the label under the device.
+      placeholder: Redragon M711-PRO
+    validations:
+      required: true
+  - type: textarea
+    id: usb_ids
+    attributes:
+      label: VID:PID of each connection
+      description: Device Manager → the device → Properties → Details → Hardware Ids. One line per way it connects.
+      placeholder: |
+        receiver: 25A7:FA07
+        cable: 25A7:FA08
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Official software and version
+      placeholder: Redragon M711 Driver 1.2.3
+    validations:
+      required: true
+  - type: dropdown
+    id: electron
+    attributes:
+      label: Is the official software an Electron app?
+      description: Its install folder has resources\app.asar or resources\app.
+      options:
+        - "Yes"
+        - "No"
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: captures
+    attributes:
+      label: Captures
+      description: |
+        Drag a .zip with the .pcapng files here (GitHub doesn't accept .pcapng directly).
+        For each file, write what you did and the battery % and time the official software showed.
+      placeholder: |
+        level-a.pcapng: 14:02, software showed 80%
+        level-b.pcapng: next day 10:15, 40%
+        cable.pcapng: 10:20, 40% and "charging"
+        connect.pcapng: software closed, turned the device on
+    validations:
+      required: true
+  - type: textarea
+    id: over_time
+    attributes:
+      label: Battery over time (optional)
+      description: Time and % the official software showed during an afternoon of use.
+      placeholder: |
+        14:02 70%
+        15:30 60%
+        15:34 70%
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I recorded only my device's traffic (or filtered it before saving) and typed nothing while recording.
+          required: true

@@ -52,6 +52,9 @@ Saving `config.toml` restarts the app automatically (invalid files are ignored u
    (ideally at two different levels, and with/without the cable). Look for the message whose value changes with the
    battery. Some devices answer a request (feature/output report); others report on their own (input report).
    If the official software is an Electron app, the JavaScript under `resources/app` may reveal the protocol.
+   Users without code send these captures through the "New device" issue form, following `docs/add-a-device.md`.
+   **Confirm `step` with real readings over a few hours**, not just the captures: many devices report in 10% steps
+   and flip between two neighbouring values near a boundary (see `mchose_v9pro.py`).
 2. **Create `oh_my_batteries/devices/<vendor>_<model>.py`** with a `Device` subclass (`devices/base.py`):
    - `id` (stable: it's the key in `config.toml` and `state.json`), `name`, `glyph`, `step` (resolution in %),
    - `usb_ids`: every `(vendor id, product id)` it can show up as (receiver, cable...),

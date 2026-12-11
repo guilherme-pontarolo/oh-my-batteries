@@ -156,6 +156,9 @@ Devices that only report in steps round the levels up: the mouse reports every 1
   name and its **VID:PID** (Device Manager → the device → *Details* → *Hardware Ids*, e.g. `VID_25A7&PID_FA07`; on Linux, `lsusb`).
 - On Linux, unplug and plug back the receiver after installing: that is when your user gets permission to read it.
   `oh-my-batteries --test` in a terminal shows what the app can read.
+- **Your model isn't supported at all?** You can record what's needed in about 30 minutes, without writing code:
+  follow [Help add your device](docs/add-a-device.md) and send it in a
+  [New device issue](../../issues/new?template=new-device.yml).
 - Want to add a new device yourself? See [Contributing](#-contributing).
 
 ## 🧩 Contributing
@@ -163,7 +166,8 @@ Devices that only report in steps round the levels up: the mouse reports every 1
 Each device is a single file in [`oh_my_batteries/devices/`](oh_my_batteries/devices). The rest of the app
 (alerts, pop-up, tray, fullscreen detection, estimates) doesn't change. The step-by-step guide, including how to
 discover a device's battery protocol with Wireshark, is in [AGENTS.md](AGENTS.md). It is written for people and
-AI coding assistants alike.
+AI coding assistants alike. Don't code? You can still help: [record your device](docs/add-a-device.md) and open a
+[New device issue](../../issues/new?template=new-device.yml).
 
 **Run from source** (Python 3.11+):
 

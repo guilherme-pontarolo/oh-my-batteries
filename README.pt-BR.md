@@ -160,6 +160,9 @@ então 15 → 20 e 5 → 10.
   por exemplo `VID_25A7&PID_FA07`; no Linux, `lsusb`).
 - No Linux, desconecte e reconecte o receptor depois de instalar: é aí que o seu usuário ganha permissão para ler o
   aparelho. `oh-my-batteries --test` num terminal mostra o que o app consegue ler.
+- **O seu modelo não é suportado?** Dá para gravar o que é preciso em cerca de 30 minutos, sem programar: siga
+  [Ajude a adicionar o seu aparelho](docs/add-a-device.pt-BR.md) e mande numa
+  [issue de New device](../../issues/new?template=new-device.yml).
 - Quer adicionar um aparelho novo? Veja [Contribuindo](#-contribuindo).
 
 ## 🧩 Contribuindo
@@ -167,6 +170,8 @@ então 15 → 20 e 5 → 10.
 Cada aparelho é um arquivo em [`oh_my_batteries/devices/`](oh_my_batteries/devices). O passo a passo, inclusive como
 descobrir o protocolo da bateria com o Wireshark, está no [AGENTS.md](AGENTS.md) (em inglês). Para rodar pelo
 código-fonte, gerar o instalador ou traduzir, veja a seção *Contributing* do [README em inglês](README.md#-contributing).
+Não programa? Também dá para ajudar: [grave o seu aparelho](docs/add-a-device.pt-BR.md) e abra uma
+[issue de New device](../../issues/new?template=new-device.yml).
 
 ## 📄 Licença
 
