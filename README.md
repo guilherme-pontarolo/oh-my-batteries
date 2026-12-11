@@ -33,7 +33,7 @@ and lets you know at the moments that matter, with a discreet iOS-style pop-up.
 | Device | Connection | Battery | Charging status |
 |---|---|:---:|:---:|
 | Redragon M711-PRO (mouse) | 2.4 GHz receiver or cable | ✅ (10% steps) | ✅ |
-| MCHOSE V9 Pro (headset) | 2.4 GHz receiver and/or USB cable | ✅ (1% steps) | ✅ (when charging from the PC) |
+| MCHOSE V9 Pro (headset) | 2.4 GHz receiver and/or USB cable | ✅ (10% steps) | ✅ (when charging from the PC) |
 
 Your device isn't listed? See [My device doesn't show up](#-my-device-doesnt-show-up).
 

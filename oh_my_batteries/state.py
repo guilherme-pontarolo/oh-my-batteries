@@ -46,17 +46,28 @@ def save():
             pass
 
 
-class Tracker:
-    """Aprende quantos minutos o aparelho leva por 1% (carga e descarga) e faz a previsão."""
+RATE_METHOD = 2  # rates saved without a matching "rate_method" were learned counting jitter as change: dropped
 
-    def __init__(self, store):
+
+class Tracker:
+    """Aprende quantos minutos o aparelho leva por 1% (carga e descarga) e faz a previsão.
+
+    Readings jitter: a device reporting in 10% steps can flip 60, 50, 60, 50... for hours. So only a new low
+    (discharging) or a new high (charging) counts as change; going back up to one step is ignored. The time per
+    1% is measured from the moment the previous mark was reached, which is only known after a change was seen.
+    """
+
+    def __init__(self, store, step=1):
         self.s = store
-        self.s.setdefault("charge_min_per_pct", None)
-        self.s.setdefault("discharge_min_per_pct", None)
+        if self.s.get("rate_method") != RATE_METHOD:
+            self.s["charge_min_per_pct"] = self.s["discharge_min_per_pct"] = None
+            self.s["rate_method"] = RATE_METHOD
+        self.step = step
         self.pct = None
         self.charging = None
-        self.last_change = None
-        self.change_valid = False
+        self.mark = None          # lowest level seen while discharging, highest while charging
+        self.mark_since = None    # when `mark` was reached
+        self.mark_valid = False   # True when that moment was seen (not just the first reading)
 
     def _learn(self, key, minutes):
         old = self.s.get(key)
@@ -64,17 +75,15 @@ class Tracker:
 
     def update(self, pct, charging):
         now = time.time()
-        if self.pct is None or charging != self.charging:
-            self.last_change, self.change_valid = now, False
-        elif pct != self.pct:
-            delta = pct - self.pct
-            if self.change_valid and abs(delta) <= 10:
-                per_pct = (now - self.last_change) / 60 / abs(delta)
-                if charging and delta > 0:
-                    self._learn("charge_min_per_pct", per_pct)
-                elif not charging and delta < 0:
-                    self._learn("discharge_min_per_pct", per_pct)
-            self.last_change, self.change_valid = now, True
+        moved = 0 if self.pct is None else (pct - self.mark if charging else self.mark - pct)
+        if self.pct is None or charging != self.charging or moved < -self.step:
+            # first reading, charger plugged/unplugged, or a jump the wrong way (charged where we can't see it)
+            self.mark, self.mark_since, self.mark_valid = pct, now, False
+        elif moved > 0:
+            if self.mark_valid and moved <= 10:
+                key = "charge_min_per_pct" if charging else "discharge_min_per_pct"
+                self._learn(key, (now - self.mark_since) / 60 / moved)
+            self.mark, self.mark_since, self.mark_valid = pct, now, True
         self.pct, self.charging = pct, charging
         self.s["last_pct"], self.s["last_seen"] = pct, now
 
@@ -85,12 +94,12 @@ class Tracker:
         if self.pct is None:
             return None
         if self.charging:
-            rate, left = self.s["charge_min_per_pct"], 100 - self.pct
+            rate, left = self.s["charge_min_per_pct"], 100 - self.mark
         else:
-            rate, left = self.s["discharge_min_per_pct"], self.pct
+            rate, left = self.s["discharge_min_per_pct"], self.mark
         if rate is None or left <= 0:
             return None
-        spent = (time.time() - self.last_change) / 60 if self.change_valid else 0
+        spent = (time.time() - self.mark_since) / 60 if self.mark_valid else 0
         return max(left * rate - spent, 1)
 
 

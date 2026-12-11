@@ -33,7 +33,7 @@ e avisa nos momentos que importam, com um pop-up discreto no estilo do iOS.
 | Aparelho | Conexão | Bateria | Status de carga |
 |---|---|:---:|:---:|
 | Redragon M711-PRO (mouse) | receptor 2.4 GHz ou cabo | ✅ (de 10 em 10%) | ✅ |
-| MCHOSE V9 Pro (fone) | receptor 2.4 GHz e/ou cabo USB | ✅ (de 1 em 1%) | ✅ (carregando pelo PC) |
+| MCHOSE V9 Pro (fone) | receptor 2.4 GHz e/ou cabo USB | ✅ (de 10 em 10%) | ✅ (carregando pelo PC) |
 
 Seu aparelho não está na lista? Veja [Meu aparelho não aparece](#-meu-aparelho-não-aparece).
 

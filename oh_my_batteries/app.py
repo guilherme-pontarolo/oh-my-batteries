@@ -29,10 +29,10 @@ class Runtime:
     def __init__(self, device, cfg, app):
         self.dev, self.app = device, app
         store = state.section(device.id)
-        self.tracker = Tracker(store)
+        self.tracker = Tracker(store, device.step)
         self.alerts = AlertState(effective_levels(cfg["alert"], device.step, lambda tier: t(f"alert.tier{tier}")),
                                  t("alert.full") if cfg["alert_when_charged"] else "",
-                                 store.setdefault("avisos", {}))
+                                 store.setdefault("avisos", {}), device.step)
         self.pct, self.charging, self.online = None, False, False
         self.icon = pystray.Icon(f"bateria-{device.id}", tray_icon(None, False, device.glyph),
                                  system.tray_text(t("tip.searching", name=device.name)))

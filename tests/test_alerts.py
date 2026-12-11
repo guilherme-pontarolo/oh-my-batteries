@@ -15,7 +15,7 @@ CFG = [
 
 
 def make(step=1):
-    return AlertState(effective_levels(CFG, step), "cheio", {})
+    return AlertState(effective_levels(CFG, step), "cheio", {}, step)
 
 
 class EffectiveLevels(unittest.TestCase):
@@ -90,6 +90,25 @@ class Discharge(unittest.TestCase):
         self.assertEqual(s.check(40, False), None)
         self.assertEqual(s.check(20, False).text, "hoje")
         self.assertEqual(s.check(10, False).text, "agora")
+
+    def test_one_step_jitter_does_not_refire(self):
+        # MCHOSE V9 Pro: reports in 10% steps and flips 60<->50 for hours near the boundary
+        s = make(step=10)
+        self.assertEqual(s.check(50, False).text, "metade")
+        for pct in (60, 50, 60, 50, 40, 50, 40, 30):
+            a = s.check(pct, False)
+            if pct == 30:
+                self.assertEqual(a.text, "conveniente")
+            else:
+                self.assertIsNone(a, pct)
+        for pct in (40, 30, 40, 30):
+            self.assertIsNone(s.check(pct, False), pct)
+
+    def test_real_recovery_rearms_step_device(self):
+        s = make(step=10)
+        s.check(50, False)
+        s.check(70, False)  # charged where the app can't see it (wall adapter)
+        self.assertEqual(s.check(50, False).text, "metade")
 
 
 class FullCharge(unittest.TestCase):

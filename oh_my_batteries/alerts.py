@@ -2,7 +2,8 @@
 import math
 from dataclasses import dataclass
 
-HYSTERESIS = 5  # um nível já avisado volta a valer quando a bateria sobe 5 pontos acima dele
+HYSTERESIS = 5  # an alerted level counts again once the battery rises this much above it, plus one device step
+# (devices that report in 10% steps flip back and forth one step for hours near a boundary: 60, 50, 60, 50...)
 
 
 @dataclass(frozen=True)
@@ -39,8 +40,9 @@ def effective_levels(alert_cfg, step, default_text=lambda tier: ""):
 class AlertState:
     """Estado dos avisos de um aparelho. `store` é um dict persistido (state.json)."""
 
-    def __init__(self, alerts, full_text, store):
+    def __init__(self, alerts, full_text, store, step=1):
         self.alerts = alerts
+        self.rearm = step + HYSTERESIS
         self.full_text = full_text
         self.store = store
         self.store.setdefault("avisados", [])
@@ -50,7 +52,7 @@ class AlertState:
         """Chame a cada leitura. Retorna o Alert a mostrar agora, ou None."""
         fired = set(self.store["avisados"])
         for lvl in list(fired):
-            if pct >= lvl + HYSTERESIS:
+            if pct >= lvl + self.rearm:
                 fired.discard(lvl)
         result = None
         if charging:

@@ -7,7 +7,8 @@ It shows up through two USB paths, and the app listens to both at the same time:
   * 0D8C:0343 — headset plugged into the PC with its USB cable (charging + wired audio). Pushes every ~10 s.
 
 Messages (first 4 bytes):
-  55 65 PP 02  -> battery PP %, running on battery
+  55 65 PP 02  -> battery PP %, running on battery (PP is always a multiple of 10, and near a boundary it
+                  flips between two neighbours for hours: 60, 50, 60, 50...)
   55 65 PP 03  -> battery PP %, charging
   55 65 00 1A  -> headset left the receiver (turned off, out of range, or started charging — it drops the
                   wireless link while charging, so this is ignored while the cable path is reporting)
@@ -49,7 +50,7 @@ class MchoseV9Pro(Device):
     id = "mchose_v9pro"
     name = "MCHOSE V9 Pro"
     glyph = "headset"
-    step = 1
+    step = 10
     mode = "listen"
     usb_ids = tuple(SOURCES)
 
